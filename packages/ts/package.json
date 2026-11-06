@@ -69,6 +69,7 @@
     "build:package-json": "node ../shared/scripts/build-package-json.js",
     "license:check": "pnpm license-report --config=../../lic-report-config.json > licences.md",
     "test": "vitest run",
+    "typecheck:strict": "tsc -p tsconfig.strict.json",
     "test:watch": "vitest",
     "size": "node size-check.ts"
   },
