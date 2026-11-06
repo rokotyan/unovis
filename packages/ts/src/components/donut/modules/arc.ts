@@ -19,7 +19,7 @@ import { smartTransition } from '@/utils/d3'
 import { DonutArcDatum, DonutArcAnimState } from '../types'
 
 // Config
-import { DonutConfigInterface } from '../config'
+import { DonutResolvedConfig } from '../config'
 
 export interface ArcNode extends SVGElement {
   _animState?: DonutArcAnimState;
@@ -27,7 +27,7 @@ export interface ArcNode extends SVGElement {
 
 function getArcFill<Datum> (
   d: DonutArcDatum<Datum>,
-  config: DonutConfigInterface<Datum>,
+  config: DonutResolvedConfig<Datum>,
   element: SVGPathElement
 ): string | null {
   return getGradientFillValue(getGradient(d.data, config.gradient, d.index), getColor(d.data, config.color, d.index), element, {
@@ -40,7 +40,7 @@ function getArcFill<Datum> (
 
 export function createArc<Datum> (
   selection: Selection<SVGPathElement, DonutArcDatum<Datum>, SVGGElement, unknown>,
-  config: DonutConfigInterface<Datum>
+  config: DonutResolvedConfig<Datum>
 ): void {
   selection
     .attr(UNOVIS_PATTERN_INDEX_ATTR, d => d.index)
@@ -63,7 +63,7 @@ export function createArc<Datum> (
 
 export function updateArc<Datum> (
   selection: Selection<SVGPathElement, DonutArcDatum<Datum>, SVGGElement, unknown>,
-  config: DonutConfigInterface<Datum>,
+  config: DonutResolvedConfig<Datum>,
   arcGen: Arc<any, DonutArcAnimState>,
   duration: number
 ): void {

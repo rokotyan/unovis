@@ -1,8 +1,12 @@
 /* eslint-disable no-irregular-whitespace */
 import { ComponentCore } from '@/core/component'
 
+// Utils
+import { defineDefaults } from '@/utils/data'
+
 // Types
 import { Position } from '@/types/position'
+import { ResolvedConfig } from '@/types/misc'
 
 export interface TooltipConfigInterface {
   /** An array of visualization components to interact with. Default: `[]` */
@@ -73,7 +77,7 @@ export interface TooltipConfigInterface {
   followTouchMove?: boolean;
 }
 
-export const TooltipDefaultConfig: TooltipConfigInterface = {
+export const TooltipDefaultConfig = defineDefaults<TooltipConfigInterface>()({
   components: [],
   container: undefined,
   followCursor: true,
@@ -88,5 +92,7 @@ export const TooltipDefaultConfig: TooltipConfigInterface = {
   showDelay: undefined,
   hideDelay: undefined,
   followTouchMove: true,
-}
+})
+
+export type TooltipResolvedConfig = ResolvedConfig<TooltipConfigInterface, typeof TooltipDefaultConfig>
 

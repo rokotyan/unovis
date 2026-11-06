@@ -18,13 +18,13 @@ import { GRADIENT_RADIAL_DEFAULT_STOPS } from '@/styles/gradients'
 import { RadialBarArcDatum, RadialBarArcAnimState } from '../types'
 
 // Config
-import { RadialBarConfigInterface } from '../config'
+import { RadialBarResolvedConfig } from '../config'
 
 export interface BarNode extends SVGElement {
   _animState?: RadialBarArcAnimState;
 }
 
-function getBarFill<Datum> (d: RadialBarArcDatum<Datum>, config: RadialBarConfigInterface<Datum>, context: Element): string | null {
+function getBarFill<Datum> (d: RadialBarArcDatum<Datum>, config: RadialBarResolvedConfig<Datum>, context: Element): string | null {
   return getGradientFillValue(getGradient(d.data, config.gradient, d.index), getColor(d.data, config.color, d.index), context, {
     type: GradientType.Radial,
     units: GradientUnits.UserSpaceOnUse,
@@ -35,7 +35,7 @@ function getBarFill<Datum> (d: RadialBarArcDatum<Datum>, config: RadialBarConfig
 
 export function createBar<Datum> (
   selection: Selection<SVGPathElement, RadialBarArcDatum<Datum>, SVGGElement, unknown>,
-  config: RadialBarConfigInterface<Datum>
+  config: RadialBarResolvedConfig<Datum>
 ): void {
   selection
     .style('fill', (d, i, els) => getBarFill(d, config, els[i]))
@@ -54,7 +54,7 @@ export function createBar<Datum> (
 
 export function updateBar<Datum> (
   selection: Selection<SVGPathElement, RadialBarArcDatum<Datum>, SVGGElement, unknown>,
-  config: RadialBarConfigInterface<Datum>,
+  config: RadialBarResolvedConfig<Datum>,
   arcGen: Arc<any, RadialBarArcAnimState>,
   duration: number
 ): void {

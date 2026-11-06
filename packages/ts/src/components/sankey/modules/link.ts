@@ -17,7 +17,7 @@ import { GradientDirection } from '@/types/gradient'
 import { SankeyInputLink, SankeyInputNode, SankeyLink } from '../types'
 
 // Config
-import { SankeyConfigInterface } from '../config'
+import { SankeyResolvedConfig } from '../config'
 
 // Styles
 import * as s from '../style'
@@ -65,7 +65,7 @@ export function getLinkPathOptions<N extends SankeyInputNode, L extends SankeyIn
 
 function getLinkFill<N extends SankeyInputNode, L extends SankeyInputLink> (
   link: SankeyLink<N, L>,
-  config: SankeyConfigInterface<N, L>,
+  config: SankeyResolvedConfig<N, L>,
   index: number,
   context: Element
 ): string | null {
@@ -101,7 +101,7 @@ export function createLinks<N extends SankeyInputNode, L extends SankeyInputLink
 
 export function updateLinks<N extends SankeyInputNode, L extends SankeyInputLink> (
   sel: Selection<SVGGElement, SankeyLink<N, L>, SVGGElement, unknown>,
-  config: SankeyConfigInterface<N, L>,
+  config: SankeyResolvedConfig<N, L>,
   duration: number
 ): void {
   smartTransition(sel, duration)
