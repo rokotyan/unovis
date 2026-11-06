@@ -140,7 +140,7 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
       .on('touchmove.scroll', this._onTouchMove.bind(this), { passive: false })
   }
 
-  public setConfig (config: TimelineConfigInterface<Datum>): void {
+  public setConfig (config?: TimelineConfigInterface<Datum>): void {
     super.setConfig(config)
   }
 

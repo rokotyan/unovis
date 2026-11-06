@@ -228,7 +228,7 @@ export class LeafletMap<Datum extends GenericDataRecord> extends ComponentCore<D
     }
   }
 
-  setConfig (config: LeafletMapConfigInterface<Datum>): void {
+  setConfig (config?: LeafletMapConfigInterface<Datum>): void {
     super.setConfig(config)
 
     // The cluster index is built in `setData`, so it has to be rebuilt when the options it depends on change
