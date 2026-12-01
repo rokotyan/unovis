@@ -10,7 +10,7 @@ import { COMPARISON_AXIS_TICK_SPACING, COMPARISON_TOOLTIP_PROPS } from '../const
 
 const x = (d: DataRecord): number => d.date.getTime()
 const y = (d: DataRecord): number => d.requests
-const tooltipTemplate = (d: DataRecord): string => textTooltip(formatDate(d.date), [`${formatValue(d.requests)} requests`])
+const tooltipTemplate = (d: DataRecord | undefined): string => d ? textTooltip(formatDate(d.date), [`${formatValue(d.requests)} requests`]) : ''
 
 export default function UnovisBrushChart ({ data, preset }: ChartProps<DataRecord[]>): JSX.Element {
   const xScale = useMemo(() => Scale.scaleTime(), [])

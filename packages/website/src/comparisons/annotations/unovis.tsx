@@ -18,7 +18,7 @@ export default function UnovisAnnotationsChart ({ data, preset }: ChartProps<Dat
   const xScale = useMemo(() => Scale.scaleTime(), [])
   const yScale = useMemo(() => Scale.scaleLinear(), [])
   const { days, events, incident } = data
-  const tooltipTemplate = (d: DataRecord): string => textTooltip(formatDay(d.date), [`Active users: ${formatValue(d.users)}`])
+  const tooltipTemplate = (d: DataRecord | undefined): string => d ? textTooltip(formatDay(d.date), [`Active users: ${formatValue(d.users)}`]) : ''
 
   // Text frames are placed in percent of the chart, centered over the event's day; the subjects follow the data
   const start = x(days[0])

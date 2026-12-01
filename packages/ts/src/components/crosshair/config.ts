@@ -35,9 +35,9 @@ export interface CrosshairConfigInterface<Datum> extends WithOptional<XYComponen
   baseline?: NumericAccessor<Datum>;
   /** An instance of the Tooltip component to be used with Crosshair. Default: `undefined` */
   tooltip?: Tooltip | undefined;
-  // TODO: Change `datum` type to `Datum | undefined`. This may break the build for many people, so we might want to do it in version 2.0
   /** Tooltip template accessor. The function is supposed to return either a valid HTML string or an HTMLElement.
-   * When `snapToData` is `false`, `datum` will be `undefined` but `data` and `leftNearestDatumIndex` will be provided.
+   * `datum` is undefined when there is no point to snap to or when `snapToData` is false.
+   * `data` is always available, and `leftNearestDatumIndex` is set when there is a point to the left.
    * Default: `d => ''` */
   template?: (datum: Datum | undefined, x: number | Date, data: Datum[], leftNearestDatumIndex?: number) => string | HTMLElement;
   /** Hide Crosshair when the corresponding datum element is far from mouse pointer. Default: `true` */

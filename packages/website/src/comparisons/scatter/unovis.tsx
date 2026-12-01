@@ -15,11 +15,11 @@ const y = (d: DataRecord): number => d.billLength
 const color = (d: DataRecord): string => `var(--vis-color${species.indexOf(d.species)})`
 const shape = (d: DataRecord): SymbolType => shapes[species.indexOf(d.species)]
 const label = (d: DataRecord): string => formatMass(d.bodyMass)
-const tooltipTemplate = (d: DataRecord): string => textTooltip(d.species, [
+const tooltipTemplate = (d: DataRecord | undefined): string => d ? textTooltip(d.species, [
   `Flipper: ${d.flipperLength} mm`,
   `Bill: ${d.billLength} mm`,
   `Body mass: ${formatMass(d.bodyMass)}`,
-])
+]) : ''
 
 export default function UnovisScatterPlot ({ data, preset }: ChartProps<DataRecord[]>): JSX.Element {
   const [hidden, setHidden] = useState<Record<string, boolean>>({})

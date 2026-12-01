@@ -17,13 +17,13 @@ export default function UnovisBoxPlot ({ data, preset }: ChartProps<DataRecord[]
   const outliers = boxes.flatMap((b, index) => b.outliers.map(value => ({ index, value })))
   const color = preset === 'colors' ? (_: BoxStats | Outlier, i: number) => `var(--vis-color${i})` : undefined
   const minMax = preset === 'min-max'
-  const tooltipTemplate = (d: BoxStats): string => textTooltip(d.endpoint, [
+  const tooltipTemplate = (d: BoxStats | undefined): string => d ? textTooltip(d.endpoint, [
     `${minMax ? 'Max' : 'Upper whisker'}: ${formatMs(d.high)}`,
     `Q3: ${formatMs(d.q3)}`,
     `Median: ${formatMs(d.median)}`,
     `Q1: ${formatMs(d.q1)}`,
     `${minMax ? 'Min' : 'Lower whisker'}: ${formatMs(d.low)}`,
-  ])
+  ]) : ''
 
   return (
     // The container's `data` would replace the components' own, so each component gets its data directly

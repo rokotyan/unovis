@@ -18,10 +18,10 @@ export default function UnovisStackedBarChart ({ data, preset }: ChartProps<Data
   const y = series.map(s => (d: DataRecord) => hidden[s.key] ? 0 : d[s.key])
   const withPatterns = preset === 'patterns'
   const legendItems = series.map((s, i) => ({ name: s.label, inactive: hidden[s.key], pattern: withPatterns ? patterns[i] : undefined }))
-  const tooltipTemplate = (d: DataRecord): string => seriesTooltip(
+  const tooltipTemplate = (d: DataRecord | undefined): string => d ? seriesTooltip(
     d.month,
     series.filter(s => !hidden[s.key]).map(s => ({ label: s.label, value: formatValue(d[s.key]), color: `var(--vis-color${series.indexOf(s)})` }))
-  )
+  ) : ''
 
   // The months go on the y axis when the bars are horizontal; the crosshair only follows the x axis, so the tooltip
   // moves to the bars

@@ -17,10 +17,10 @@ export default function UnovisGroupedBarChart ({ data, preset }: ChartProps<Data
   const horizontal = preset === 'horizontal'
   const y = series.map(s => (d: DataRecord) => hidden[s.key] ? undefined : d[s.key])
   const legendItems = series.map((s, i) => ({ name: s.label, inactive: hidden[s.key], pattern: preset === 'patterns' ? patterns[i] : undefined }))
-  const tooltipTemplate = (d: DataRecord): string => seriesTooltip(
+  const tooltipTemplate = (d: DataRecord | undefined): string => d ? seriesTooltip(
     d.region,
     series.filter(s => !hidden[s.key]).map(s => ({ label: s.label, value: formatValue(d[s.key]), color: `var(--vis-color${series.indexOf(s)})` }))
-  )
+  ) : ''
 
   // The regions go on the x axis, or on the y axis when the bars are horizontal
   const regionAxis = {

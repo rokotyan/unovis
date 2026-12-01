@@ -58,7 +58,7 @@ If `forceShowAt` is set, snapping falls back to `CrosshairSnapMode.X` because no
   height={300}
   snapMode="xy"
   showHorizontalLine={true}
-  template={d => `x: ${d.x.toFixed(1)}, y: ${d.y.toFixed(1)}`}
+  template={d => d ? `x: ${d.x.toFixed(1)}, y: ${d.y.toFixed(1)}` : ''}
   components={crosshairProps("Scatter", { y: d => d.y, size: 10 }, 400).components.concat({
     name: "Tooltip",
     key: "tooltip",
@@ -114,7 +114,7 @@ You can render text content for your _Crosshair_ component by providing it with 
 
 <XYWrapper {...crosshairProps()}
   data={generateDataRecords().map(d => ({...d, y: Math.floor(d.y)}))}
-  template={ d => [d.x, d.y].join(', ')}
+  template={d => d ? [d.x, d.y].join(', ') : ''}
   components={crosshairProps("Scatter", { y: d => d.y}).components.concat({
     name: "Tooltip",
     key: "tooltip",

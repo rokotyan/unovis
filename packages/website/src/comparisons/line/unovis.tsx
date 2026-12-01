@@ -18,10 +18,10 @@ export default function UnovisLineChart ({ data, preset }: ChartProps<DataRecord
 
   const y = series.map(s => (d: DataRecord) => hidden[s.key] ? undefined : d[s.key])
   const legendItems = series.map(s => ({ name: s.label, inactive: hidden[s.key] }))
-  const tooltipTemplate = (d: DataRecord): string => seriesTooltip(
+  const tooltipTemplate = (d: DataRecord | undefined): string => d ? seriesTooltip(
     formatMonth(d.date),
     series.filter(s => !hidden[s.key]).map(s => ({ label: s.label, value: formatTooltipValue(d[s.key]), color: `var(--vis-color${series.indexOf(s)})` }))
-  )
+  ) : ''
 
   // The months the iOS app reported no data, for the "Annotations" preset
   const outage = useMemo(() => data.filter(d => d.ios === undefined), [data])

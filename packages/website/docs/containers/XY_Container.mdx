@@ -359,7 +359,7 @@ alongside it:
   showAxes
   components={[
     component('Line', { y: [d => d.y, d => d.y1, d => d.y2] }),
-    { name: 'Crosshair', props: { template: d => `x: ${d.x}` }, key: 'crosshair' },
+    { name: 'Crosshair', props: { template: d => d ? `x: ${d.x}` : '' }, key: 'crosshair' },
   ]}
   excludeTabs/>
 
