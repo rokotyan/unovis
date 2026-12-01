@@ -80,7 +80,7 @@ export function updateBar<Datum> (
 
       return (t: number): string => {
         arcNode._animState = datum(t)
-        return arcGen(arcNode._animState as RadialBarArcAnimState)
+        return arcGen(arcNode._animState as RadialBarArcAnimState) ?? ''
       }
     })
   } else {

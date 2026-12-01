@@ -29,31 +29,32 @@ export function getHierarchyNodes<N> (
   const nestedData = levels.length ? group(data, ...nodeLevels) : { key: 'root', children: data }
 
   const root = hierarchy(nestedData)
-    .sum(d => getNumber(d as unknown as N, value))
+    .sum(d => getNumber(d as unknown as N, value) ?? 0)
     .each(transformData)
 
   return root as unknown as HierarchyNode<ChordHierarchyNode<N>>
 }
 
-export function positionChildren<N> (node: ChordNode<N>, padding: number, scalingCoeff = 0.95): void {
-  if (!node.children) return
+export function positionChildren<N extends ChordInputNode> (node: ChordNode<N>, padding: number, scalingCoeff = 0.95): void {
+  const { children } = node
+  if (!children?.length) return
 
   // We need to ensure levels with empty links still take up full space
-  const containsLinks = node.value > 0
+  const containsLinks = (node.value ?? 0) > 0
 
   const length = node.x1 - node.x0
   const scaledLength = length * (node.y0 === 0 ? 1 : scalingCoeff)
   const delta = length - scaledLength
-  const padAngle = containsLinks ? padding : scaledLength / node.children.length
+  const padAngle = containsLinks ? padding : scaledLength / children.length
 
   const positions = pie<ChordNode<N>>()
     .startAngle(node.x0 + delta / 2)
     .endAngle(node.x1 - delta / 2)
     .padAngle(padAngle)
-    .value(d => containsLinks ? d.value : 1)
-    .sort((a, b) => node.children.indexOf(a) - node.children.indexOf(b))(node.children)
+    .value(d => containsLinks ? d.value ?? 0 : 1)
+    .sort((a, b) => children.indexOf(a) - children.indexOf(b))(children)
 
-  node.children.forEach((child, i) => {
+  children.forEach((child, i) => {
     const x0 = positions[i].startAngle
     const x1 = positions[i].endAngle
     const childDelta = (x1 - x0) * (1 - scalingCoeff)
@@ -88,12 +89,14 @@ export function getRibbons<N extends ChordInputNode, L extends ChordInputLink> (
 
       const sourceLeaf = leafNodesById.get(link.source._id)
       const targetLeaf = leafNodesById.get(link.target._id)
+      if (!sourceLeaf || !targetLeaf) return
       const nodesInRibbon = getNodesInRibbon(
         type === 'out' ? sourceLeaf : targetLeaf,
         type === 'out' ? targetLeaf : sourceLeaf,
         maxDepth
       )
       const currNode = nodesInRibbon[depth]
+      if (!currNode?.value) return
       const len = currNode.x1 - currNode.x0 - padding
       const x0 = currNode._prevX1 ?? (currNode.x0 + padding / 2)
       const x1 = x0 + len * link._state.value / currNode.value
@@ -113,11 +116,9 @@ export function getRibbons<N extends ChordInputNode, L extends ChordInputLink> (
     }
   })
 
-  return links.map(l => ({
-    source: leafNodesById.get(l.source._id),
-    target: leafNodesById.get(l.target._id),
-    data: l,
-    points: l._state.points,
-    _state: {},
-  }))
+  return links.flatMap(link => {
+    const source = leafNodesById.get(link.source._id)
+    const target = leafNodesById.get(link.target._id)
+    return source && target && link._state.points?.length ? [{ source, target, data: link, points: link._state.points, _state: {} }] : []
+  })
 }

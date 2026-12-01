@@ -23,15 +23,16 @@ export const LABEL_PADDING = 3
 function getLabelFillColor<N extends ChordInputNode, L extends ChordInputLink> (
   d: ChordNode<N>,
   config: ChordDiagramResolvedConfig<N, L>
-): string {
+): string | null {
   const nodeLabelAlignment = getValue(d.data, config.nodeLabelAlignment) ?? ChordLabelAlignment.Along
   switch (nodeLabelAlignment) {
     case ChordLabelAlignment.Perpendicular: {
       return getColor(d.data, config.nodeColor, d.height)
     }
-    case ChordLabelAlignment.Along: {
+    case ChordLabelAlignment.Along:
+    default: {
       const c = getColor(d.data, config.nodeColor, d.height)
-      const colorParsed = color(c)
+      const colorParsed = c ? color(c) : null
       const brightness = colorParsed ? hexToBrightness(colorParsed.hex()) : 0
       return brightness > 0.65 ? 'var(--vis-chord-diagram-label-text-fill-color-dark)' : 'var(--vis-chord-diagram-label-text-fill-color-bright)'
     }
@@ -49,7 +50,8 @@ function getLabelTextAnchor<N extends ChordInputNode, L extends ChordInputLink> 
       const angleDegree = angleCenter * 180 / Math.PI
       return angleDegree < 180 ? 'start' : 'end'
     }
-    case ChordLabelAlignment.Along: {
+    case ChordLabelAlignment.Along:
+    default: {
       return null
     }
   }
@@ -71,6 +73,7 @@ function getLabelTransform<N extends ChordInputNode, L extends ChordInputLink> (
       return `translate(${x}, ${y})`
     }
     case ChordLabelAlignment.Along:
+    default:
       return null
   }
 }
@@ -104,23 +107,23 @@ export function updateLabel<N extends ChordInputNode, L extends ChordInputLink> 
   const label: Selection<SVGTextElement, ChordNode<N>, SVGElement, unknown> = selection.select(`.${s.labelText}`)
   label.selectAll('textPath').remove()
 
-  label.text(d => getString(d.data, nodeLabel))
+  label.text(d => getString(d.data, nodeLabel) ?? null)
     .style('transition', `fill ${duration}ms`)
     .style('fill', d => getColor(d.data, nodeLabelColor) ?? getLabelFillColor(d, config))
     .style('text-anchor', d => getLabelTextAnchor(d, config))
     .each((d: ChordNode<N>, i: number, elements) => {
       const nodeLabelAlignment = getValue(d.data, config.nodeLabelAlignment) ?? ChordLabelAlignment.Along
-      const radianArcLength = d.x1 - d.x0 - getNumber(d.data, config.padAngle) * 2
-      const radius = radiusScale(d.y1) - getNumber(d, config.nodeWidth) / 2
+      const radianArcLength = d.x1 - d.x0 - (getNumber(d.data, config.padAngle) ?? 0) * 2
+      const radius = radiusScale(d.y1) - (getNumber(d, config.nodeWidth) ?? 0) / 2
       const arcLength = radius * radianArcLength
       const maxWidth = (nodeLabelAlignment === ChordLabelAlignment.Along ? arcLength : width - LABEL_PADDING * 2)
 
       const textElement = select(elements[i])
         .call(trimSVGText, maxWidth)
         .attr('dx', nodeLabelAlignment === ChordLabelAlignment.Along ? LABEL_PADDING : null)
-        .attr('dy', nodeLabelAlignment === ChordLabelAlignment.Along ? getNumber(d.data, nodeWidth) / 2 : null)
+        .attr('dy', nodeLabelAlignment === ChordLabelAlignment.Along ? (getNumber(d.data, nodeWidth) ?? 0) / 2 : null)
 
-      const textWidth = getCachedComputedTextLength(textElement.node())
+      const textWidth = getCachedComputedTextLength(elements[i])
       const labelText = textElement.text()
       if (nodeLabelAlignment === ChordLabelAlignment.Along) {
         textElement.text('')

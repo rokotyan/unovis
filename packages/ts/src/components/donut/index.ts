@@ -8,7 +8,7 @@ import { SeriesDataModel } from '@/data-models/series'
 
 // Utils
 import { smartTransition, TopLevelSelection } from '@/utils/d3'
-import { isNumber, clamp, getNumber, getString } from '@/utils/data'
+import { isNumber, clamp, getNumber, isNotNil, getString } from '@/utils/data'
 import { wrapSVGText } from '@/utils/text'
 
 // Types
@@ -139,7 +139,7 @@ export class Donut<Datum> extends ComponentCore<Datum[], DonutConfigInterface<Da
       .endAngle(config.angleRange?.[1] ?? 2 * Math.PI)
       .padAngle(config.padAngle)
       .value(d => getNumber(d.datum, config.value, d.index) || 0)
-      .sort((a, b) => config.sortFunction?.(a.datum, b.datum))
+      .sort((a, b) => config.sortFunction?.(a.datum, b.datum) ?? 0)
 
     const pieData = pieGen(data)
     if (isNumber(config.minSegmentAngle)) {
@@ -205,9 +205,9 @@ export class Donut<Datum> extends ComponentCore<Datum[], DonutConfigInterface<Da
     // Special case label placement for half donut
     if (isVerticalHalfDonut && config.centralLabelOffsetX === undefined && config.centralLabelOffsetY === undefined) {
       const halfDonutLabelOffsetY = isHalfDonutTop
-        ? -this.centralSubLabel.node().getBoundingClientRect().height
+        ? -this.centralSubLabel.node()!.getBoundingClientRect().height
         : isHalfDonutBottom
-          ? this.centralLabel.node().getBoundingClientRect().height
+          ? this.centralLabel.node()!.getBoundingClientRect().height
           : 0
       labelTranslateY = halfDonutLabelOffsetY + translateY
     }
@@ -239,7 +239,7 @@ export class Donut<Datum> extends ComponentCore<Datum[], DonutConfigInterface<Da
 
       transition.attrTween('d', () => (t: number): string => {
         node._animState = interpolateState(t)
-        return this.arcGen(node._animState as DonutArcAnimState)
+        return this.arcGen(node._animState as DonutArcAnimState) ?? ''
       })
     } else {
       const node = this.arcBackground.node() as ArcNode
@@ -277,7 +277,7 @@ export class Donut<Datum> extends ComponentCore<Datum[], DonutConfigInterface<Da
         radius,
         visible: clearance >= iconSize * DONUT_ICON_CLEARANCE_RATIO,
       }
-    }).filter(Boolean) : []
+    }).filter(isNotNil) : []
 
     const iconsSelection = this.iconGroup
       .selectAll<SVGGElement, DonutIconDatum<Datum>>(`.${s.icon}`)

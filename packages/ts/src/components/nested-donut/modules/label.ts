@@ -23,13 +23,14 @@ function getLabelFillColor<Datum> (
   d: NestedDonutSegment<Datum>,
   element: SVGElement
 ): string {
-  const c = color(d._state.fill) ?? color(getHexValue(d._state.fill, element))
+  const fill = d._state?.fill
+  const c = fill ? color(fill) ?? color(getHexValue(fill, element) ?? '') : null
   const rgb = c?.rgb()
 
   // If shading, we adjust segment color before calculating brightness ratio
-  const colorParsed = rgb && d._state.fillOpacity
+  const colorParsed = rgb && d._state?.fillOpacity
     ? rgbaToRgb(
-      `rgba(${rgb.r},${rgb.g},${rgb.b},${d._state.fillOpacity})`,
+      `rgba(${rgb.r},${rgb.g},${rgb.b},${d._state?.fillOpacity})`,
       getHexValue(cssvar(variables.nestedDonutBackgroundColor), element)
     ) : rgb
 
@@ -65,6 +66,7 @@ function getLabelBounds<Datum> (
     case NestedDonutSegmentLabelAlignment.Along:
       return { width: arcLength, height: arcWidth }
     case NestedDonutSegmentLabelAlignment.Straight:
+    default:
       return { width: bandwidth, height: bandwidth }
   }
 }
@@ -94,7 +96,7 @@ export function updateLabel<Datum> (
       const bounds = getLabelBounds(d)
       const label = select(els[i]).call(wrapSVGText, bounds.width)
 
-      const { width, height } = label.node().getBBox()
+      const { width, height } = els[i].getBBox()
 
       if (config.hideOverflowingSegmentLabels && (width > bounds.width || height > bounds.height) && 'hidden') {
         label.attr('visibility', 'hidden')

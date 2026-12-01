@@ -70,8 +70,8 @@ export function updateArc<Datum> (
   selection
     .style('transition', `fill ${duration}ms`) // Animate color with CSS because we're using CSS-variables
     .attr(UNOVIS_PATTERN_INDEX_ATTR, d => d._index)
-    .style('fill', (d, i, els) => getArcFill(d, config, d._state.fill, els[i]))
-    .style('fill-opacity', d => d._state.fillOpacity)
+    .style('fill', (d, i, els) => getArcFill(d, config, d._state?.fill, els[i]))
+    .style('fill-opacity', d => d._state?.fillOpacity)
     .style('mask', d => getFillPatternValue(getPattern(d, config.segmentPattern, d._index)))
 
   if (duration) {
@@ -81,10 +81,10 @@ export function updateArc<Datum> (
     transition.attrTween('d', (d, i, els) => {
       const arcNode: ArcNode = els[i]
       const nextAnimState = { x0: d.x0, x1: d.x1, y0: d.y0, y1: d.y1 }
-      const datum = interpolate(arcNode._animState, nextAnimState)
+      const datum = interpolate(arcNode._animState ?? nextAnimState, nextAnimState)
       return (t: number): string => {
         arcNode._animState = datum(t)
-        return arcGen(arcNode._animState)
+        return arcGen(arcNode._animState) ?? ''
       }
     })
   } else {

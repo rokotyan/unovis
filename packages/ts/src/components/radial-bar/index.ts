@@ -71,8 +71,9 @@ export class RadialBar<Datum> extends ComponentCore<Datum[], RadialBarConfigInte
     const wrapped: RadialBarDatum<Datum>[] = datamodel.data
       .map((d, i) => ({ index: i, datum: d }))
 
-    if (config.sortFunction) {
-      wrapped.sort((a, b) => config.sortFunction(a.datum, b.datum))
+    const { sortFunction } = config
+    if (sortFunction) {
+      wrapped.sort((a, b) => sortFunction(a.datum, b.datum))
     }
 
     const duration = isNumber(customDuration) ? customDuration : config.duration
@@ -120,7 +121,7 @@ export class RadialBar<Datum> extends ComponentCore<Datum[], RadialBarConfigInte
       const value = getNumber(d.datum, config.value, d.index)
       return isNumber(value) && isFinite(value) ? value : null
     })
-    const dataMax = max(values) ?? 0
+    const dataMax = max(values, value => value) ?? 0
     const maxValues = wrapped.map((d) => {
       const mv = config.maxValue
       if (isArray(mv)) {
@@ -201,7 +202,7 @@ export class RadialBar<Datum> extends ComponentCore<Datum[], RadialBarConfigInte
         const datum = interpolate(arcNode._animState ?? nextAnimState, nextAnimState)
         return (t: number): string => {
           arcNode._animState = datum(t)
-          return this.arcGen(arcNode._animState)
+          return this.arcGen(arcNode._animState) ?? ''
         }
       })
     } else {
@@ -210,7 +211,7 @@ export class RadialBar<Datum> extends ComponentCore<Datum[], RadialBarConfigInte
         .attr('d', (d, i, els) => {
           const arcNode: BarNode = els[i]
           arcNode._animState = getTrackAnimState(d)
-          return this.arcGen(arcNode._animState)
+          return this.arcGen(arcNode._animState) ?? ''
         })
     }
 
@@ -262,7 +263,7 @@ export class RadialBar<Datum> extends ComponentCore<Datum[], RadialBarConfigInte
       ? getCSSVariableValueInPixels(cssvar(s.variables.radialBarCentralSubLabelFontSize), this.element)
       : 0
 
-    const centralSubLabelTspanCount = this.centralSubLabel.node().childElementCount
+    const centralSubLabelTspanCount = this.centralSubLabel.node()!.childElementCount
     const centralSubLabelLineCount = centralSubLabelTspanCount || (hasCentralSubLabel ? 1 : 0)
     const centralSubLabelLineHeight = centralSubLabelFontSize * 1.2 // matches wrapSVGText's dy='1.2em'
     const centralSubLabelBlockHeight = centralSubLabelLineCount > 0

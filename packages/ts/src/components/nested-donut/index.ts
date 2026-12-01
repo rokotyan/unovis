@@ -128,7 +128,7 @@ NestedDonutConfigInterface<Datum>
         const datum = interpolate(arcNode._animState ?? nextAnimState, nextAnimState)
         return (t: number): string => {
           arcNode._animState = datum(t)
-          return this.arcGen(arcNode._animState)
+          return this.arcGen(arcNode._animState) ?? ''
         }
       })
     } else {
@@ -211,7 +211,7 @@ NestedDonutConfigInterface<Datum>
     const nestedData = group(data.keys(), ...layerAccessors as [(i: number) => string])
 
     const rootNode = config.value !== undefined
-      ? hierarchy(nestedData).sum(index => typeof index === 'number' && getNumber(data[index], config.value, index))
+      ? hierarchy(nestedData).sum(index => isNumber(index) ? getNumber(data[index], config.value, index) ?? 0 : 0)
       : hierarchy(nestedData).count()
 
     const partitionData = partition<InternMap<string, number[]>>().size([config.angleRange[1], 1])(rootNode) as unknown as NestedDonutSegment<Datum>
@@ -237,13 +237,15 @@ NestedDonutConfigInterface<Datum>
         // dependent on the parent's data are populated here
         if (!node.children || node.depth === rootNode.height - 1) return
 
-        const positions = pie<NestedDonutSegment<Datum>>()
-          .startAngle(node.parent ? node.x0 : config.angleRange?.[0])
-          .endAngle(node.parent ? node.x1 : config.angleRange?.[1])
+        const pieGen = pie<NestedDonutSegment<Datum>>()
+          .startAngle(node.parent ? node.x0 : config.angleRange[0])
+          .endAngle(node.parent ? node.x1 : config.angleRange[1])
           .value(d => config.showEmptySegments && d.value === 0
             ? config.emptySegmentAngle
             : (d.x1 - d.x0))
-          .sort(config.sort)(node.children)
+        if (config.sort) pieGen.sort(config.sort)
+        else pieGen.sort(null)
+        const positions = pieGen(node.children)
 
         const opacity = scaleLinear()
           .domain([-1, node.children.length])
@@ -257,7 +259,7 @@ NestedDonutConfigInterface<Datum>
           // Default to parent's fill if segmentColor accessor is not provided
           const color = getColor(child, config.segmentColor, positions[i].index, undefined, { dontFallbackToCssVar: child.depth !== 1 })
           child._state = {
-            fill: color ?? node._state.fill,
+            fill: color ?? node._state?.fill,
             fillOpacity: color === null ? opacity(positions[i].index) : null,
           }
         })
@@ -288,7 +290,7 @@ NestedDonutConfigInterface<Datum>
       const radius = arr.length ? arr[0]._innerRadius - layerPadding : outerRadius
       const layerWidth = isString(layerConfig.width) && layerConfig.width.endsWith('%')
         ? parseUnit(layerConfig.width as LengthUnit, outerRadius)
-        : getPixelValue(layerConfig.width)
+        : getPixelValue(layerConfig.width ?? defaultLayerSettings.width)
       if (layerWidth === null) {
         console.warn(`Unovis | Nested Donut: Could not parse width ${layerConfig.width}. Setting to default.`)
       }

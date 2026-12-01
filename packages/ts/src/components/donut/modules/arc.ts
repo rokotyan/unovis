@@ -91,7 +91,7 @@ export function updateArc<Datum> (
 
       return (t: number): string => {
         arcNode._animState = datum(t)
-        return arcGen(arcNode._animState as DonutArcDatum<Datum>)
+        return arcGen(arcNode._animState as DonutArcDatum<Datum>) ?? ''
       }
     })
   } else {

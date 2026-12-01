@@ -6,7 +6,7 @@ import { SeriesDataModel } from '@/data-models/series'
 
 // Utils
 import { smartTransition, TopLevelSelection } from '@/utils/d3'
-import { isNumber, isArray, clamp, getNumber, getString } from '@/utils/data'
+import { isNumber, isArray, clamp, getNumber, getString, isNotNil } from '@/utils/data'
 import { getArcUnitBoundingBox } from '@/components/radial-bar/utils'
 
 // Types
@@ -72,8 +72,9 @@ export class CircularBar<Datum> extends ComponentCore<Datum[], CircularBarConfig
     const wrapped: CircularBarDatum<Datum>[] = datamodel.data
       .map((d, i) => ({ index: i, datum: d }))
 
-    if (config.sortFunction) {
-      wrapped.sort((a, b) => config.sortFunction(a.datum, b.datum))
+    const { sortFunction } = config
+    if (sortFunction) {
+      wrapped.sort((a, b) => sortFunction(a.datum, b.datum))
     }
 
     const duration = isNumber(customDuration) ? customDuration : config.duration
@@ -123,7 +124,7 @@ export class CircularBar<Datum> extends ComponentCore<Datum[], CircularBarConfig
       const value = getNumber(d.datum, config.value, d.index)
       return isNumber(value) && isFinite(value) ? value : null
     })
-    const dataMax = max(values) ?? 0
+    const dataMax = max(values, value => value) ?? 0
     const maxValues = wrapped.map((d) => {
       const mv = config.maxValue
       if (isArray(mv)) {
@@ -231,7 +232,7 @@ export class CircularBar<Datum> extends ComponentCore<Datum[], CircularBarConfig
         // Bars whose shape can't be built for the provided geometry aren't drawn, and neither are their icons
         visible: d.value !== null && d.outerRadius >= radius + clearance && !!pathGen(d),
       }
-    }).filter(Boolean) : []
+    }).filter(isNotNil) : []
 
     const iconsSelection = this.iconGroup
       .selectAll<SVGGElement, CircularBarIconDatum<Datum>>(`.${s.icon}`)

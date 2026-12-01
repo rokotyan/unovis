@@ -1,4 +1,3 @@
-import { max } from 'd3-array'
 import { partition } from 'd3-hierarchy'
 import { scalePow, ScalePower } from 'd3-scale'
 import { arc } from 'd3-shape'
@@ -78,10 +77,10 @@ export class ChordDiagram<
 
   private _nodes: ChordNode<N>[] = []
   private _links: ChordRibbon<N, L>[] = []
-  private _rootNode: ChordNode<N>
+  private _rootNode: ChordNode<N> | undefined
 
   private get _forceHighlight (): boolean {
-    return this.config.highlightedNodeId !== undefined || this.config.highlightedLinkIds?.length > 0
+    return this.config.highlightedNodeId !== undefined || (this.config.highlightedLinkIds?.length ?? 0) > 0
   }
 
   constructor (config?: ChordDiagramConfigInterface<N, L>) {
@@ -142,9 +141,10 @@ export class ChordDiagram<
     nodes.forEach(n => { delete n._state.value })
     links.forEach(l => {
       delete l._state.points
-      l._state.value = getNumber(l, linkValue)
-      l.source._state.value = (l.source._state.value || 0) + getNumber(l, linkValue)
-      l.target._state.value = (l.target._state.value || 0) + getNumber(l, linkValue)
+      const value = getNumber(l, linkValue) ?? 0
+      l._state.value = value
+      l.source._state.value = (l.source._state.value || 0) + value
+      l.target._state.value = (l.target._state.value || 0) + value
     })
 
     links = links.filter(d => d._state.value)
@@ -160,7 +160,7 @@ export class ChordDiagram<
     })
 
     const partitionDataWithRoot = partitionData.descendants()
-    this._rootNode = partitionDataWithRoot.find(d => d.depth === 0)
+    this._rootNode = partitionData
     this._nodes = partitionDataWithRoot.filter(d => d.depth !== 0) // Filter out the root node
     this._links = getRibbons<N, L>(partitionData, links, padAngle)
   }
@@ -172,9 +172,9 @@ export class ChordDiagram<
     this._layoutData()
     const duration = isNumber(customDuration) ? customDuration : config.duration
     const size = Math.min(this._width, this._height)
-    const radius = size / 2 - max([bleed.top, bleed.bottom, bleed.left, bleed.right])
+    const radius = size / 2 - Math.max(bleed.top, bleed.bottom, bleed.left, bleed.right)
 
-    const numLevels = 1 + config.nodeLevels?.length
+    const numLevels = 1 + (config.nodeLevels?.length ?? 0)
     const maxSpace = config.nodeWidth * numLevels
     const nodeWidth = radius > maxSpace ? config.nodeWidth : Math.max(radius / numLevels, 0)
 
@@ -183,7 +183,7 @@ export class ChordDiagram<
     this.arcGen
       .startAngle(d => d.x0 + config.padAngle / 2 - (d.value ? 0 : Math.PI / 360))
       .endAngle(d => d.x1 - config.padAngle / 2 + (d.value ? 0 : Math.PI / 360))
-      .cornerRadius(d => getNumber(d.data, config.cornerRadius))
+      .cornerRadius(d => getNumber(d.data, config.cornerRadius) ?? 0)
       .innerRadius(d => Math.max(this.radiusScale(d.y1) - nodeWidth, 0))
       .outerRadius(d => this.radiusScale(d.y1))
 
@@ -284,11 +284,12 @@ export class ChordDiagram<
 
   private _highlightOnHover (links?: ChordRibbon<N, L>[]): void {
     if (this._forceHighlight) return
-    if (links) {
+    const rootNode = this._rootNode
+    if (links && rootNode) {
       links.forEach(l => {
         l._state.hovered = true
-        const sourcePath = (l.source as ChordNode<N>).path(this._rootNode)
-        const targetPath = (l.target as ChordNode<N>).path(this._rootNode)
+        const sourcePath = (l.source as ChordNode<N>).path(rootNode)
+        const targetPath = (l.target as ChordNode<N>).path(rootNode)
         sourcePath.forEach(n => { if (n.depth) n._state.hovered = true })
         targetPath.forEach(n => { if (n.depth) n._state.hovered = true })
       })
