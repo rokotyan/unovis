@@ -19,7 +19,7 @@ export class FreeBrush<Datum> extends XYComponentCore<Datum, FreeBrushConfigInte
   public config: FreeBrushResolvedConfig<Datum> = this._defaultConfig
 
   private brush: TopLevelSelection<SVGGElement>
-  private brushBehaviour: BrushBehavior<unknown>
+  private brushBehaviour: BrushBehavior<unknown> | undefined
   private _firstRender = true
 
   constructor (config: FreeBrushConfigInterface<Datum>) {
@@ -50,13 +50,13 @@ export class FreeBrush<Datum> extends XYComponentCore<Datum, FreeBrushConfigInte
     // Caveat of this solution: If you're doing a brush selection and a render happens
     // (e.g. due to a data or config update), it'll reset the brush.
     //
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    if (this.brush.node().__brush) this.brush.node().__brush.emitter = undefined
+    const brushNode = this.brush.node() as (SVGGElement & Partial<Record<'__brush', { emitter?: unknown }>>) | null
+    if (brushNode?.__brush) brushNode.__brush.emitter = undefined
 
-    this.brushBehaviour = this._getBrushBehaviour(config.mode)
+    const brushBehaviour = this._getBrushBehaviour(config.mode)
+    this.brushBehaviour = brushBehaviour
 
-    this.brushBehaviour
+    brushBehaviour
       .handleSize(config.handleWidth)
       .extent([[0, 0], [this._width, this._height]])
       .on('start', this._onBrushStart.bind(this))
@@ -64,15 +64,15 @@ export class FreeBrush<Datum> extends XYComponentCore<Datum, FreeBrushConfigInte
       .on('end', this._onBrushEnd.bind(this))
 
     this.brush
-      .call(this.brushBehaviour)
+      .call(brushBehaviour)
 
     // Calculate the brush range from configured selection and apply it
-    let brushRange: FreeBrushSelectionInPixels
+    let brushRange: FreeBrushSelectionInPixels | null
     switch (config.mode) {
       case FreeBrushMode.XY: {
-        const selection = config.selection as [[number, number], [number, number]] | undefined
-        const xSelectionRange = this._dataRangeToPixelRange([selection?.[0][0], selection?.[0][1]], xScale)
-        const ySelectionRange = this._dataRangeToPixelRange([selection?.[1][0], selection?.[1][1]], yScale, true)
+        const selection = config.selection as [[number, number], [number, number]] | null | undefined
+        const xSelectionRange = this._dataRangeToPixelRange(selection?.[0], xScale)
+        const ySelectionRange = this._dataRangeToPixelRange(selection?.[1], yScale, true)
         brushRange = (xSelectionRange && ySelectionRange) ? [[xSelectionRange[0], ySelectionRange[0]], [xSelectionRange[1], ySelectionRange[1]]] : null
         break
       }
@@ -80,12 +80,12 @@ export class FreeBrush<Datum> extends XYComponentCore<Datum, FreeBrushConfigInte
       case FreeBrushMode.Y:
       default: {
         const scale = config.mode === FreeBrushMode.Y ? yScale : xScale
-        brushRange = this._dataRangeToPixelRange(config.selection as [number, number], scale, config.mode === FreeBrushMode.Y)
+        brushRange = this._dataRangeToPixelRange(config.selection as [number, number] | null | undefined, scale, config.mode === FreeBrushMode.Y)
       }
     }
 
     smartTransition(this.brush, duration)
-      .call(this.brushBehaviour.move, brushRange) // Sets up the brush and calls brush events
+      .call(brushBehaviour.move, brushRange) // Sets up the brush and calls brush events
       .on('end interrupt', () => { this._firstRender = false })
 
     if (!duration) this._firstRender = false
@@ -98,14 +98,14 @@ export class FreeBrush<Datum> extends XYComponentCore<Datum, FreeBrushConfigInte
     // Selection from the brush events is in Screen Space (pixels)
     // In case of two dimensional brush is comes as [ [xMinPx, yMinPx], [xMaxPx, yMaxPx] ],
     //   while in the config we'll be storing it as [ [xMin, xMax], [yMin, yMax] ]
-    const s = (event?.selection) as FreeBrushSelectionInPixels
+    const s = (event?.selection) as FreeBrushSelectionInPixels | null
     if (!this._isSelectionValid(s)) {
       config.selection = null
       return
     }
 
     // Convert the raw brush selection from pixels to data units, store it in the config and trigger the onBrush callback
-    let selectedDomain: FreeBrushSelection
+    let selectedDomain: FreeBrushSelection | null
     switch (config.mode) {
       case FreeBrushMode.XY: {
         const selection = s as [[number, number], [number, number]]
@@ -129,7 +129,7 @@ export class FreeBrush<Datum> extends XYComponentCore<Datum, FreeBrushConfigInte
     }
 
     if (selectedDomain === null || selectedDomain[0] === null || selectedDomain[1] === null) {
-      this.brush.call(this.brushBehaviour.move, null)
+      if (this.brushBehaviour) this.brush.call(this.brushBehaviour.move, null)
       return
     }
 
@@ -137,7 +137,7 @@ export class FreeBrush<Datum> extends XYComponentCore<Datum, FreeBrushConfigInte
     if (!this._firstRender) config.onBrush(selectedDomain, event, userDriven)
   }
 
-  private _pixelRangeToDataRange (selectionInPixels: [number, number], scale: ContinuousScale, constraint: number, reversed?: boolean): [number, number] | null {
+  private _pixelRangeToDataRange (selectionInPixels: [number, number], scale: ContinuousScale, constraint: number | undefined, reversed?: boolean): [number, number] | null {
     const selectedDomain = selectionInPixels.map(n => scale.invert(n)) as [number, number]
     if (reversed) selectedDomain.reverse()
 
@@ -145,15 +145,15 @@ export class FreeBrush<Datum> extends XYComponentCore<Datum, FreeBrushConfigInte
     const domainLength = Math.abs(domain[1] - domain[0])
     const selectionLength = Math.abs(selectedDomain[1] - selectedDomain[0])
 
-    if (constraint >= domainLength) {
+    if (constraint !== undefined && constraint >= domainLength) {
       console.warn('Unovis | FreeBrush: Configured domain constraint is bigger than the brush domain')
     }
 
-    if ((selectionLength < constraint) && (constraint < domainLength)) return null
+    if (constraint !== undefined && (selectionLength < constraint) && (constraint < domainLength)) return null
     else return selectedDomain
   }
 
-  private _dataRangeToPixelRange (selectionInDataUnits: [number, number], scale: ContinuousScale, reversed?: boolean): [number, number] | null {
+  private _dataRangeToPixelRange (selectionInDataUnits: [number, number] | null | undefined, scale: ContinuousScale, reversed?: boolean): [number, number] | null {
     if (!selectionInDataUnits) return null
 
     const range = scale.range()
@@ -167,13 +167,13 @@ export class FreeBrush<Datum> extends XYComponentCore<Datum, FreeBrushConfigInte
     return (selectionMax - selectionMin) ? [selectionMin, selectionMax] : null
   }
 
-  private _isSelectionValid (s: FreeBrushSelection | FreeBrushSelectionInPixels): boolean {
+  private _isSelectionValid (s: FreeBrushSelectionInPixels | null): s is FreeBrushSelectionInPixels {
     const { config } = this
 
     if (config.mode === FreeBrushMode.XY) {
-      return s && Array.isArray(s[0]) && Array.isArray(s[1])
+      return !!s && Array.isArray(s[0]) && Array.isArray(s[1])
     } else {
-      return s && isNumber(s[0]) && isNumber(s[1])
+      return !!s && isNumber(s[0]) && isNumber(s[1])
     }
   }
 
@@ -190,14 +190,14 @@ export class FreeBrush<Datum> extends XYComponentCore<Datum, FreeBrushConfigInte
     const userDriven = !!event?.sourceEvent
     this._onBrush(event)
     if (config.autoHide && userDriven) this.brush.classed(s.hide, false)
-    if (!this._firstRender) config.onBrushStart?.(config.selection, event, userDriven)
+    if (!this._firstRender) config.onBrushStart?.(config.selection ?? undefined, event, userDriven)
   }
 
   private _onBrushMove (event: D3BrushEvent<unknown>): void {
     const { config } = this
 
     this._onBrush(event)
-    if (!this._firstRender) config.onBrushMove?.(config.selection, event, !!event?.sourceEvent)
+    if (!this._firstRender) config.onBrushMove?.(config.selection ?? undefined, event, !!event?.sourceEvent)
   }
 
   private _onBrushEnd (event: D3BrushEvent<unknown>): void {
@@ -205,6 +205,6 @@ export class FreeBrush<Datum> extends XYComponentCore<Datum, FreeBrushConfigInte
 
     this._onBrush(event)
     if (config.autoHide) this.brush.classed(s.hide, true)
-    if (!this._firstRender) config.onBrushEnd?.(config.selection, event, !!event?.sourceEvent)
+    if (!this._firstRender) config.onBrushEnd?.(config.selection ?? undefined, event, !!event?.sourceEvent)
   }
 }

@@ -5,6 +5,7 @@ import { XYComponentCore } from '@/core/xy-component'
 
 // Utils
 import {
+  isFiniteNumber,
   isNumber,
   isArray,
   isEmpty,
@@ -76,15 +77,16 @@ export class StackedBar<Datum> extends XYComponentCore<Datum, StackedBarConfigIn
     const halfGroupWidth = this._getBarWidth() / 2
 
     const dataScaleValues = this._barData.map((d, i) => getNumber(d, this.config.x, i))
-    const firstDataValue = min(dataScaleValues)
-    const lastDataValue = max(dataScaleValues)
+    const firstDataValue = min(dataScaleValues, value => value)
+    const lastDataValue = max(dataScaleValues, value => value)
+    if (firstDataValue === undefined || lastDataValue === undefined) return { top: 0, bottom: 0, left: 0, right: 0 }
     const firstValuePx = this.dataScale(firstDataValue)
     const lastValuePx = this.dataScale(lastDataValue)
 
     const dataDomainRequiredStart = this.dataScale.invert(firstValuePx + (isHorizontalAndFlipped ? halfGroupWidth : -halfGroupWidth))
     const dataDomainRequiredEnd = this.dataScale.invert(lastValuePx + (isHorizontalAndFlipped ? -halfGroupWidth : halfGroupWidth))
-    const bleedPxStart = dataDomainRequiredStart <= dataDomain[0] ? this.dataScale(dataDomain[0]) - this.dataScale(dataDomainRequiredStart) : 0
-    const bleedPxEnd = dataDomainRequiredEnd > dataDomain[1] ? this.dataScale(dataDomainRequiredEnd) - this.dataScale(dataDomain[1]) : 0
+    const bleedPxStart = dataDomainRequiredStart <= dataDomain[0] ? this.dataScale(dataDomain[0]) - this.dataScale(+dataDomainRequiredStart) : 0
+    const bleedPxEnd = dataDomainRequiredEnd > dataDomain[1] ? this.dataScale(+dataDomainRequiredEnd) - this.dataScale(dataDomain[1]) : 0
 
     return {
       top: this.isVertical() ? 0 : (isHorizontalAndFlipped ? -bleedPxEnd : bleedPxStart),
@@ -120,7 +122,7 @@ export class StackedBar<Datum> extends XYComponentCore<Datum, StackedBarConfigIn
       .data(this._barData, (d, i) => `${getString(d, config.id, i) ?? i}`)
 
     const getBarGroupsTransform = (d: Datum, i: number): string => {
-      const v = this.dataScale(getNumber(d, config.x, i))
+      const v = this.dataScale(getNumber(d, config.x, i) ?? NaN)
       const x = this.isVertical() ? v : 0
       const y = this.isVertical() ? 0 : v
       return `translate(${x},${y})`
@@ -182,7 +184,7 @@ export class StackedBar<Datum> extends XYComponentCore<Datum, StackedBarConfigIn
               if (d.stacked[0] !== d.stacked[1]) return true
               if (!config.barMinHeight1Px) return false
               const value = getNumber(d.datum, yAccessors[d.stackIndex], d.index)
-              return isFinite(value) && (value !== config.barMinHeightZeroValue)
+              return (value === null || isFiniteNumber(value)) && (value !== config.barMinHeightZeroValue)
             }) as StackedBarRenderDatum[]
 
           // Populate `isEnding`
@@ -205,7 +207,7 @@ export class StackedBar<Datum> extends XYComponentCore<Datum, StackedBarConfigIn
       stops: GRADIENT_BAR_DEFAULT_STOPS,
       space: { x: 0, y: 0, width: this._width, height: this._height },
     }
-    const getBarFill = (d: StackedBarDataRecord<Datum>): string => getGradientFillValue(
+    const getBarFill = (d: StackedBarDataRecord<Datum>): string | null => getGradientFillValue(
       getGradient(d.datum, config.gradient, d.stackIndex),
       getColor(d.datum, config.color, d.stackIndex, config.colorKeys?.[d.stackIndex], colorOptions),
       this.element,
@@ -249,7 +251,7 @@ export class StackedBar<Datum> extends XYComponentCore<Datum, StackedBarConfigIn
   _getBarWidth (): number {
     const { config, datamodel: { data } } = this
     if (isEmpty(data)) return 0
-    if (config.barWidth) return min([config.barWidth, config.barMaxWidth])
+    if (config.barWidth) return min([config.barWidth, config.barMaxWidth], value => value) ?? config.barWidth
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore
@@ -260,9 +262,9 @@ export class StackedBar<Datum> extends XYComponentCore<Datum, StackedBarConfigIn
     // If the dataStep property is provided the amount of data elements is calculates as domainLength / dataStep
     //   otherwise we get the number of data elements within the domain range
     // Or if the scale is ordinal we use data.length
-    let dataSize = (1 + domainLength / config.dataStep) ||
+    let dataSize = (1 + domainLength / (config.dataStep ?? NaN)) ||
         (!isOrdinal && data.filter((d, i) => {
-          const value = getNumber(d, config.x, i)
+          const value = Number(getNumber(d, config.x, i) ?? NaN)
           return (value >= domain[0]) && (value <= domain[1])
         }).length) ||
         data.length
@@ -273,7 +275,7 @@ export class StackedBar<Datum> extends XYComponentCore<Datum, StackedBarConfigIn
     const c = dataSize < 2 ? 1 : 1 - config.barPadding
     const barWidth = c * (this.isVertical() ? this._width : this._height) / dataSize
 
-    return min([barWidth, config.barMaxWidth])
+    return min([barWidth, config.barMaxWidth], value => value) ?? barWidth
   }
 
   _getVisibleData (): Datum[] {
@@ -284,8 +286,8 @@ export class StackedBar<Datum> extends XYComponentCore<Datum, StackedBarConfigIn
 
     const scale = this.dataScale
     const halfGroupWidth = Math.abs((scale.invert(halfGroupWidthPx) as number) - (scale.invert(0) as number))
-    const filtered = data?.filter((d, i) => {
-      const v = getNumber(d, config.x, i)
+    const filtered = data.filter((d, i) => {
+      const v = Number(getNumber(d, config.x, i) ?? NaN)
       const domain: number[] | Date[] = scale.domain()
       const domainMin = +domain[0]
       const domainMax = +domain[1]
@@ -310,7 +312,7 @@ export class StackedBar<Datum> extends XYComponentCore<Datum, StackedBarConfigIn
     const isEnding = d.isEnding // The most top bar or, if the value is negative, the most bottom bar
     const value = getNumber(d.datum, yAccessors[d.stackIndex], d.index)
     const height = isEntering ? 0 : Math.abs(this.valueScale(d.stacked[0]) - this.valueScale(d.stacked[1]))
-    const h = !isEntering && config.barMinHeight1Px && (height < 1) && isFinite(value) && (value !== config.barMinHeightZeroValue) ? 1 : height
+    const h = !isEntering && config.barMinHeight1Px && (height < 1) && (value === null || isFiniteNumber(value)) && (value !== config.barMinHeightZeroValue) ? 1 : height
     // Entering bars collapse onto their growth origin. For a brand-new group that's the stack's
     // origin (the baseline, zero by default), so the whole stack grows out of it. For a segment
     // entering an already-rendered group it's the start of its own span, so it grows in place
@@ -376,7 +378,7 @@ export class StackedBar<Datum> extends XYComponentCore<Datum, StackedBarConfigIn
     }
   }
 
-  getValueScaleExtent (scaleByVisibleData: boolean): number[] {
+  getValueScaleExtent (scaleByVisibleData: boolean): (number | undefined)[] {
     const { config, datamodel } = this
     const yAccessors = this.getAccessors()
 
@@ -384,16 +386,16 @@ export class StackedBar<Datum> extends XYComponentCore<Datum, StackedBarConfigIn
     return getStackedExtentWithBaseline(data, config.baseline, ...yAccessors)
   }
 
-  getDataScaleExtent (): number[] {
+  getDataScaleExtent (): (number | undefined)[] {
     const { config, datamodel } = this
     return getExtent(datamodel.data, config.x)
   }
 
-  getYDataExtent (scaleByVisibleData: boolean): number[] {
+  getYDataExtent (scaleByVisibleData: boolean): (number | undefined)[] {
     return this.isVertical() ? this.getValueScaleExtent(scaleByVisibleData) : this.getDataScaleExtent()
   }
 
-  getXDataExtent (): number[] {
+  getXDataExtent (): (number | undefined)[] {
     return this.isVertical() ? this.getDataScaleExtent() : this.getValueScaleExtent(false)
   }
 }

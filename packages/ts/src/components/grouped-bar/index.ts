@@ -61,15 +61,16 @@ export class GroupedBar<Datum> extends XYComponentCore<Datum, GroupedBarConfigIn
     const halfGroupWidth = this._getGroupWidth() / 2
 
     const dataScaleValues = this._barData.map((d, i) => getNumber(d, this.config.x, i))
-    const firstDataValue = min(dataScaleValues)
-    const lastDataValue = max(dataScaleValues)
+    const firstDataValue = min(dataScaleValues, value => value)
+    const lastDataValue = max(dataScaleValues, value => value)
+    if (firstDataValue === undefined || lastDataValue === undefined) return { top: 0, bottom: 0, left: 0, right: 0 }
     const firstValuePx = this.dataScale(firstDataValue)
     const lastValuePx = this.dataScale(lastDataValue)
 
     const dataDomainRequiredStart = this.dataScale.invert(firstValuePx + (isHorizontalAndFlipped ? halfGroupWidth : -halfGroupWidth))
     const dataDomainRequiredEnd = this.dataScale.invert(lastValuePx + (isHorizontalAndFlipped ? -halfGroupWidth : halfGroupWidth))
-    const bleedPxStart = dataDomainRequiredStart <= dataDomain[0] ? this.dataScale(dataDomain[0]) - this.dataScale(dataDomainRequiredStart) : 0
-    const bleedPxEnd = dataDomainRequiredEnd > dataDomain[1] ? this.dataScale(dataDomainRequiredEnd) - this.dataScale(dataDomain[1]) : 0
+    const bleedPxStart = dataDomainRequiredStart <= dataDomain[0] ? this.dataScale(dataDomain[0]) - this.dataScale(+dataDomainRequiredStart) : 0
+    const bleedPxEnd = dataDomainRequiredEnd > dataDomain[1] ? this.dataScale(+dataDomainRequiredEnd) - this.dataScale(dataDomain[1]) : 0
 
     return {
       top: this.isVertical() ? 0 : (isHorizontalAndFlipped ? -bleedPxEnd : bleedPxStart),
@@ -115,7 +116,7 @@ export class GroupedBar<Datum> extends XYComponentCore<Datum, GroupedBarConfigIn
       .data(this._barData, (d, i) => `${getString(d, config.id, i) ?? i}`)
 
     const getBarGroupsTransform = (d: Datum, i: number): string => {
-      const v = this.dataScale(getNumber(d, config.x, i))
+      const v = this.dataScale(getNumber(d, config.x, i) ?? NaN)
       const x = this.isVertical() ? v : 0
       const y = this.isVertical() ? 0 : v
       return `translate(${x},${y})`
@@ -162,7 +163,7 @@ export class GroupedBar<Datum> extends XYComponentCore<Datum, GroupedBarConfigIn
       stops: GRADIENT_BAR_DEFAULT_STOPS,
       space: { x: 0, y: 0, width: this._width, height: this._height },
     }
-    const getBarFill = (d: Datum, i: number): string => getGradientFillValue(
+    const getBarFill = (d: Datum, i: number): string | null => getGradientFillValue(
       getGradient(d, config.gradient, i),
       getColor(d, config.color, i, config.colorKeys?.[i], colorOptions),
       this.element,
@@ -174,7 +175,7 @@ export class GroupedBar<Datum> extends XYComponentCore<Datum, GroupedBarConfigIn
       .append('path')
       .attr('class', s.bar)
       .attr('d', (d, i) => {
-        const x = innerBandScale(i)
+        const x = innerBandScale(i) ?? 0
         const y = this.valueScale(0)
         const width = barWidth
         const height = 0
@@ -196,11 +197,11 @@ export class GroupedBar<Datum> extends XYComponentCore<Datum, GroupedBarConfigIn
 
     smartTransition(barsMerged, duration)
       .attr('d', (d, j) => {
-        const x = innerBandScale(j)
+        const x = innerBandScale(j) ?? 0
         const width = barWidth
 
         // Todo: Find a way to pass the datum index to `getNumber` below
-        const value = getNumber(d, yAccessors[j])
+        const value = getNumber(d, yAccessors[j]) ?? 0
         const isNegative = value < 0
         let y = isNegative ? this.valueScale(0) : this.valueScale(value || 0)
         let height = Math.abs(this.valueScale(0) - this.valueScale(value)) || 0
@@ -255,8 +256,8 @@ export class GroupedBar<Datum> extends XYComponentCore<Datum, GroupedBarConfigIn
       (dataScale.invert(halfGroupWidth) as number) -
         (dataScale.invert(0) as number)
     )
-    const filtered = data?.filter((d, i) => {
-      const v = getNumber(d, config.x, i)
+    const filtered = data.filter((d, i) => {
+      const v = Number(getNumber(d, config.x, i) ?? NaN)
       const domain: number[] | Date[] = dataScale.domain()
       const domainMin = +domain[0]
       const domainMax = +domain[1]
@@ -314,7 +315,7 @@ export class GroupedBar<Datum> extends XYComponentCore<Datum, GroupedBarConfigIn
       datamodel: { data },
     } = this
     if (isEmpty(data)) return 0
-    if (config.groupWidth) { return min([config.groupWidth, config.groupMaxWidth]) }
+    if (config.groupWidth) { return min([config.groupWidth, config.groupMaxWidth], value => value) ?? config.groupWidth }
 
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore
@@ -328,10 +329,10 @@ export class GroupedBar<Datum> extends XYComponentCore<Datum, GroupedBarConfigIn
     //   otherwise we get the number of data elements within the domain range
     // Or if the scale is ordinal we use data.length
     let dataSize =
-      1 + domainLength / config.dataStep ||
+      1 + domainLength / (config.dataStep ?? NaN) ||
       (!isOrdinal &&
         data.filter((d, i) => {
-          const value = getNumber(d, config.x, i)
+          const value = Number(getNumber(d, config.x, i) ?? NaN)
           return value >= domain[0] && value <= domain[1]
         }).length) ||
       data.length
@@ -342,32 +343,32 @@ export class GroupedBar<Datum> extends XYComponentCore<Datum, GroupedBarConfigIn
     const c = dataSize < 2 ? 1 : 1 - config.groupPadding
     const groupWidth =
       (c * (this.isVertical() ? this._width : this._height)) / dataSize
-    return min([groupWidth, config.groupMaxWidth])
+    return min([groupWidth, config.groupMaxWidth], value => value) ?? groupWidth
   }
 
-  getValueScaleExtent (scaleByVisibleData: boolean): number[] {
+  getValueScaleExtent (scaleByVisibleData: boolean): (number | undefined)[] {
     const { datamodel } = this
     const yAccessors = this.getAccessors()
 
     const data = scaleByVisibleData ? this._getVisibleData() : datamodel.data
     const min = getMin(data, ...yAccessors)
     const max = getMax(data, ...yAccessors)
-    return [min > 0 ? 0 : min, max < 0 ? 0 : max]
+    return [min === undefined ? min : Math.min(0, min), max === undefined ? max : Math.max(0, max)]
   }
 
 
-  getDataScaleExtent (): number[] {
+  getDataScaleExtent (): (number | undefined)[] {
     const { config, datamodel } = this
     return getExtent(datamodel.data, config.x)
   }
 
-  getYDataExtent (scaleByVisibleData: boolean): number[] {
+  getYDataExtent (scaleByVisibleData: boolean): (number | undefined)[] {
     return this.isVertical()
       ? this.getValueScaleExtent(scaleByVisibleData)
       : this.getDataScaleExtent()
   }
 
-  getXDataExtent (): number[] {
+  getXDataExtent (): (number | undefined)[] {
     return this.isVertical()
       ? this.getDataScaleExtent()
       : this.getValueScaleExtent(false)

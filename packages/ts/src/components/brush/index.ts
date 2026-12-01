@@ -93,8 +93,9 @@ export class Brush<Datum> extends XYComponentCore<Datum, BrushConfigInterface<Da
     const xRange = [0, this._width]
     const xScaleRange = xScale.range()
     xScale.range(xRange)
-    const selectionMin = clamp(xScale((config.selection || this._selection)?.[0]) ?? 0, xRange[0], xRange[1])
-    const selectionMax = clamp(xScale((config.selection || this._selection)?.[1]) ?? 0, xRange[0], xRange[1])
+    const selection = config.selection ?? this._selection
+    const selectionMin = clamp(selection ? xScale(selection[0]) ?? 0 : 0, xRange[0], xRange[1])
+    const selectionMax = clamp(selection ? xScale(selection[1]) ?? 0 : 0, xRange[0], xRange[1])
     xScale.range(xScaleRange) // Restore the X scale range
 
     const selectionLength = selectionMax - selectionMin
@@ -193,13 +194,14 @@ export class Brush<Datum> extends XYComponentCore<Datum, BrushConfigInterface<Da
         const xDomainLength = Math.abs(xDomain[1] - xDomain[0])
         const selectionLength = Math.abs(selectedDomain[1] - selectedDomain[0])
 
-        if (config.selectionMinLength >= xDomainLength) {
+        const minLength = config.selectionMinLength
+        if (minLength !== undefined && minLength >= xDomainLength) {
           console.warn('Unovis | Brush: Configured `selectionMinLength` is bigger than the brush domain')
         }
 
-        if ((selectionLength < config.selectionMinLength) && (config.selectionMinLength < xDomainLength)) {
+        if (minLength !== undefined && selectionLength < minLength && minLength < xDomainLength) {
           const selection = config.selection ?? this._selection
-          const range = [xScale(selection[0]), xScale(selection[1])] as [number, number]
+          const range: [number, number] = selection ? [xScale(selection[0]), xScale(selection[1])] : xRange
           this.brush.call(this.brushBehaviour.move, range) // Will trigger the 'brush end' callback with `range`
           // Restore the X scale range
           xScale.range(xScaleRange)
@@ -220,20 +222,20 @@ export class Brush<Datum> extends XYComponentCore<Datum, BrushConfigInterface<Da
     const { config } = this
 
     this._onBrush(event)
-    if (!this._firstRender) config.onBrushStart(this._selection, event, !!event?.sourceEvent)
+    if (!this._firstRender) config.onBrushStart(this._selection ?? undefined, event, !!event?.sourceEvent)
   }
 
   _onBrushMove (event: D3BrushEvent<Datum>): void {
     const { config } = this
 
     this._onBrush(event)
-    if (!this._firstRender) config.onBrushMove(this._selection, event, !!event?.sourceEvent)
+    if (!this._firstRender) config.onBrushMove(this._selection ?? undefined, event, !!event?.sourceEvent)
   }
 
   _onBrushEnd (event: D3BrushEvent<Datum>): void {
     const { config } = this
 
     this._onBrush(event)
-    if (!this._firstRender) config.onBrushEnd(this._selection, event, !!event?.sourceEvent)
+    if (!this._firstRender) config.onBrushEnd(this._selection ?? undefined, event, !!event?.sourceEvent)
   }
 }

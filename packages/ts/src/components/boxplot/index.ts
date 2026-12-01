@@ -5,7 +5,7 @@ import { min, max } from 'd3-array'
 import { XYComponentCore } from '@/core/xy-component'
 
 // Utils
-import { isNumber, isEmpty, clamp, getString, getNumber, getValue, getExtent, getMin, getMax } from '@/utils/data'
+import { isArray, isNumber, isFiniteNumber, isEmpty, clamp, getString, getNumber, getValue, getExtent, getMin, getMax } from '@/utils/data'
 import { roundedRectPath } from '@/utils/path'
 import { smartTransition } from '@/utils/d3'
 import { getColor } from '@/utils/color'
@@ -44,15 +44,16 @@ export class Boxplot<Datum> extends XYComponentCore<Datum, BoxplotConfigInterfac
     const halfGroupWidth = this._getBarWidth() / 2
 
     const dataScaleValues = this._boxData.map((d, i) => getNumber(d, this.config.x, i))
-    const firstDataValue = min(dataScaleValues)
-    const lastDataValue = max(dataScaleValues)
+    const firstDataValue = min(dataScaleValues, value => value)
+    const lastDataValue = max(dataScaleValues, value => value)
+    if (firstDataValue === undefined || lastDataValue === undefined) return { top: 0, bottom: 0, left: 0, right: 0 }
     const firstValuePx = this.xScale(firstDataValue)
     const lastValuePx = this.xScale(lastDataValue)
 
     const dataDomainRequiredStart = this.xScale.invert(firstValuePx - halfGroupWidth)
     const dataDomainRequiredEnd = this.xScale.invert(lastValuePx + halfGroupWidth)
-    const bleedPxStart = dataDomainRequiredStart <= dataDomain[0] ? this.xScale(dataDomain[0]) - this.xScale(dataDomainRequiredStart) : 0
-    const bleedPxEnd = dataDomainRequiredEnd > dataDomain[1] ? this.xScale(dataDomainRequiredEnd) - this.xScale(dataDomain[1]) : 0
+    const bleedPxStart = dataDomainRequiredStart <= dataDomain[0] ? this.xScale(dataDomain[0]) - this.xScale(+dataDomainRequiredStart) : 0
+    const bleedPxEnd = dataDomainRequiredEnd > dataDomain[1] ? this.xScale(+dataDomainRequiredEnd) - this.xScale(dataDomain[1]) : 0
 
     const tolerance = 2 // Slightly increase bleed to take into account the stroke width
     return { top: 0, bottom: 0, left: bleedPxStart + tolerance, right: bleedPxEnd + tolerance }
@@ -78,7 +79,7 @@ export class Boxplot<Datum> extends XYComponentCore<Datum, BoxplotConfigInterfac
       .data(boxData, d => `${getString(d.datum, config.id, d.index) ?? d.index}`)
 
     const getBoxGroupTransform = (d: BoxplotDataRecord<Datum>): string =>
-      `translate(${this.xScale(getNumber(d.datum, config.x, d.index))},0)`
+      `translate(${this.xScale(getNumber(d.datum, config.x, d.index) ?? NaN)},0)`
 
     const boxGroupsEnter = boxGroups.enter().append('g')
       .attr('class', s.boxGroup)
@@ -134,9 +135,10 @@ export class Boxplot<Datum> extends XYComponentCore<Datum, BoxplotConfigInterfac
     // Use `Number.isFinite` (not the global `isFinite`): the global coerces first, so `isFinite(null)`
     // is `true` (because `Number(null) === 0`) — which would draw a phantom part for a `null` accessor
     // return. `Number.isFinite` is `true` only for an actual finite number.
-    const hasQuartiles = Array.isArray(d.quartiles) && Number.isFinite(d.quartiles[0]) && Number.isFinite(d.quartiles[1])
-    const hasMedian = Number.isFinite(d.median)
-    const hasWhiskers = hasQuartiles && Array.isArray(d.whiskers) && Number.isFinite(d.whiskers[0]) && Number.isFinite(d.whiskers[1])
+    const { quartiles, whiskers, median } = d
+    const hasQuartiles = isArray(quartiles) && isFiniteNumber(quartiles[0]) && isFiniteNumber(quartiles[1])
+    const hasMedian = isFiniteNumber(median)
+    const hasWhiskers = hasQuartiles && isArray(whiskers) && isFiniteNumber(whiskers[0]) && isFiniteNumber(whiskers[1])
 
     // We toggle each part's visibility with a transitioned `opacity` rather than `display`, so a part
     // whose data disappears on update fades out (and is no longer shown), instead of leaving stale
@@ -153,8 +155,8 @@ export class Boxplot<Datum> extends XYComponentCore<Datum, BoxplotConfigInterfac
       .style('stroke', color)
     const boxTransition = smartTransition(boxSelection, duration).style('opacity', hasQuartiles ? 1 : 0)
     if (hasQuartiles) {
-      const yTop = this.yScale(d.quartiles[1])
-      const yBottom = this.yScale(d.quartiles[0])
+      const yTop = this.yScale(quartiles[1])
+      const yBottom = this.yScale(quartiles[0])
       const height = Math.abs(yBottom - yTop)
       const cornerRadius = config.roundedCorners
         ? isNumber(config.roundedCorners) ? +config.roundedCorners : barWidth / 2
@@ -168,15 +170,15 @@ export class Boxplot<Datum> extends XYComponentCore<Datum, BoxplotConfigInterfac
     const medianTransition = smartTransition(group.select(`.${s.median}`).style('stroke', color), duration)
       .style('opacity', hasMedian ? 1 : 0)
     if (hasMedian) {
-      const y = this.yScale(d.median)
+      const y = this.yScale(median)
       medianTransition.attr('x1', x).attr('x2', x + barWidth).attr('y1', y).attr('y2', y)
     }
 
     // Whiskers (min -> q1 and q3 -> max) and caps
-    const yMin = hasWhiskers ? this.yScale(d.whiskers[0]) : 0
-    const yMax = hasWhiskers ? this.yScale(d.whiskers[1]) : 0
-    const yQ1 = hasQuartiles ? this.yScale(d.quartiles[0]) : 0
-    const yQ3 = hasQuartiles ? this.yScale(d.quartiles[1]) : 0
+    const yMin = hasWhiskers ? this.yScale(whiskers[0]) : 0
+    const yMax = hasWhiskers ? this.yScale(whiskers[1]) : 0
+    const yQ1 = hasQuartiles ? this.yScale(quartiles[0]) : 0
+    const yQ3 = hasQuartiles ? this.yScale(quartiles[1]) : 0
 
     group.selectAll(`.${s.whisker}`).each((_, i, nodes) => {
       const node = select(nodes[i] as SVGLineElement).style('stroke', color)
@@ -201,16 +203,16 @@ export class Boxplot<Datum> extends XYComponentCore<Datum, BoxplotConfigInterfac
   _getBarWidth (): number {
     const { config, datamodel: { data } } = this
     if (isEmpty(data)) return 0
-    if (config.barWidth) return min([config.barWidth, config.barMaxWidth])
+    if (config.barWidth) return min([config.barWidth, config.barMaxWidth], value => value) ?? config.barWidth
 
     const domain = this.xScale.domain() as number[]
     const domainLength = domain[1] - domain[0]
 
     // Number of box slots across the domain. Use `dataStep` when set (needed when the data has missing
     // points, where the step can't be inferred); otherwise count the data points within the domain.
-    let dataSize = (1 + domainLength / config.dataStep) ||
+    let dataSize = (1 + domainLength / (config.dataStep ?? NaN)) ||
       data.filter((d, i) => {
-        const v = getNumber(d, config.x, i)
+        const v = Number(getNumber(d, config.x, i) ?? NaN)
         return (v >= domain[0]) && (v <= domain[1])
       }).length ||
       data.length
@@ -221,7 +223,7 @@ export class Boxplot<Datum> extends XYComponentCore<Datum, BoxplotConfigInterfac
     const c = dataSize < 2 ? 1 : 1 - config.barPadding
     const barWidth = c * this._width / dataSize
 
-    return min([barWidth, config.barMaxWidth])
+    return min([barWidth, config.barMaxWidth], value => value) ?? barWidth
   }
 
   _getVisibleData (): Datum[] {
@@ -233,13 +235,13 @@ export class Boxplot<Datum> extends XYComponentCore<Datum, BoxplotConfigInterfac
     const domain = this.xScale.domain()
     const domainMin = +domain[0]
     const domainMax = +domain[1]
-    return data?.filter((d, i) => {
-      const v = getNumber(d, config.x, i)
+    return data.filter((d, i) => {
+      const v = Number(getNumber(d, config.x, i) ?? NaN)
       return (v >= domainMin) && (v <= domainMax)
     })
   }
 
-  getValueScaleExtent (scaleByVisibleData: boolean): number[] {
+  getValueScaleExtent (scaleByVisibleData: boolean): (number | undefined)[] {
     const { config, datamodel } = this
     const data = scaleByVisibleData ? this._getVisibleData() : datamodel.data
     const valueAccessors: NumericAccessor<Datum>[] = [
@@ -252,16 +254,16 @@ export class Boxplot<Datum> extends XYComponentCore<Datum, BoxplotConfigInterfac
     return [getMin(data, ...valueAccessors), getMax(data, ...valueAccessors)]
   }
 
-  getDataScaleExtent (): number[] {
+  getDataScaleExtent (): (number | undefined)[] {
     const { config, datamodel } = this
     return getExtent(datamodel.data, config.x)
   }
 
-  getYDataExtent (scaleByVisibleData: boolean): number[] {
+  getYDataExtent (scaleByVisibleData: boolean): (number | undefined)[] {
     return this.getValueScaleExtent(scaleByVisibleData)
   }
 
-  getXDataExtent (): number[] {
+  getXDataExtent (): (number | undefined)[] {
     return this.getDataScaleExtent()
   }
 }
