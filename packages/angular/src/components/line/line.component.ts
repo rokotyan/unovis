@@ -69,13 +69,13 @@ export class VisLineComponent<Datum> implements LineConfigInterface<Datum>, Afte
   }
 
   /** Accessor function for getting the values along the X axis. Default: `undefined` */
-  @Input() x: NumericAccessor<Datum>
+  @Input() x!: NumericAccessor<Datum>
 
   /** A single of multiple accessor functions for getting the values along the Y axis. Default: `undefined` */
-  @Input() y: NumericAccessor<Datum> | NumericAccessor<Datum>[]
+  @Input() y!: NumericAccessor<Datum> | NumericAccessor<Datum>[]
 
   /** Accessor function for getting the unique data record id. Used for more persistent data updates. Default: `(d, i) => d.id ?? i` */
-  @Input() id?: ((d: Datum, i: number, ...rest) => string)
+  @Input() id?: Required<LineConfigInterface<Datum>>['id']
 
   /** Line color accessor function. The whole data array will be passed as the first argument. Default: `undefined` */
   @Input() color?: ColorAccessor<Datum[]>
@@ -131,7 +131,7 @@ export class VisLineComponent<Datum> implements LineConfigInterface<Datum>, Afte
    * and `--vis-line-gapfill-stroke-opacity` CSS variables.
    * Default: `false` */
   @Input() interpolateMissingData?: boolean
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: Line<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -154,7 +154,7 @@ export class VisLineComponent<Datum> implements LineConfigInterface<Datum>, Afte
   private getConfig (): LineConfigInterface<Datum> {
     const { duration, events, attributes, x, y, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, pattern, curveType, lineWidth, lineDashArray, fallbackValue, highlightOnHover, cursor, interpolateMissingData } = this
     const config = { duration, events, attributes, x, y, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, pattern, curveType, lineWidth, lineDashArray, fallbackValue, highlightOnHover, cursor, interpolateMissingData }
-    const keys = Object.keys(config) as (keyof LineConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

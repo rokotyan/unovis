@@ -70,13 +70,13 @@ export class VisAreaComponent<Datum> implements AreaConfigInterface<Datum>, Afte
   }
 
   /** Accessor function for getting the values along the X axis. Default: `undefined` */
-  @Input() x: NumericAccessor<Datum>
+  @Input() x!: NumericAccessor<Datum>
 
   /** A single of multiple accessor functions for getting the values along the Y axis. Default: `undefined` */
-  @Input() y: NumericAccessor<Datum> | NumericAccessor<Datum>[]
+  @Input() y!: NumericAccessor<Datum> | NumericAccessor<Datum>[]
 
   /** Accessor function for getting the unique data record id. Used for more persistent data updates. Default: `(d, i) => d.id ?? i` */
-  @Input() id?: ((d: Datum, i: number, ...rest) => string)
+  @Input() id?: Required<AreaConfigInterface<Datum>>['id']
 
   /** Area color accessor function. The whole data array will be passed as the first argument. Default: `undefined` */
   @Input() color?: ColorAccessor<Datum[]>
@@ -147,7 +147,7 @@ export class VisAreaComponent<Datum> implements AreaConfigInterface<Datum>, Afte
 
   /** Whether to stack min height areas or not. Default: `undefined` */
   @Input() stackMinHeight?: boolean
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: Area<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -170,7 +170,7 @@ export class VisAreaComponent<Datum> implements AreaConfigInterface<Datum>, Afte
   private getConfig (): AreaConfigInterface<Datum> {
     const { duration, events, attributes, x, y, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, pattern, gradient, curveType, baseline, opacity, cursor, line, lineColor, lineWidth, lineDashArray, linePattern, minHeight1Px, minHeight, stackMinHeight } = this
     const config = { duration, events, attributes, x, y, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, pattern, gradient, curveType, baseline, opacity, cursor, line, lineColor, lineWidth, lineDashArray, linePattern, minHeight1Px, minHeight, stackMinHeight }
-    const keys = Object.keys(config) as (keyof AreaConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

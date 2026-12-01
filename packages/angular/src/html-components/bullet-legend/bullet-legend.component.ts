@@ -15,7 +15,7 @@ import { VisGenericComponent } from '../../core'
   standalone: false,
 })
 export class VisBulletLegendComponent implements BulletLegendConfigInterface, AfterViewInit {
-  @ViewChild('container', { static: false }) containerRef: ElementRef
+  @ViewChild('container', { static: false }) containerRef!: ElementRef<HTMLDivElement>
 
   /** Legend items. Array of `BulletLegendItemInterface`:
    * ```
@@ -30,7 +30,7 @@ export class VisBulletLegendComponent implements BulletLegendConfigInterface, Af
    * }
    * ```
    * Default: `[]` */
-  @Input() items: BulletLegendItemInterface[]
+  @Input() items!: BulletLegendItemInterface[]
 
   /** Apply a specific class to the labels. Default: `''` */
   @Input() labelClassName?: string
@@ -73,7 +73,7 @@ export class VisBulletLegendComponent implements BulletLegendConfigInterface, Af
   private getConfig (): BulletLegendConfigInterface {
     const { items, labelClassName, onLegendItemClick, labelFontSize, labelMaxWidth, bulletSize, bulletSpacing, bulletShape, orientation, colorFunction } = this
     const config = { items, labelClassName, onLegendItemClick, labelFontSize, labelMaxWidth, bulletSize, bulletSpacing, bulletShape, orientation, colorFunction }
-    const keys = Object.keys(config) as (keyof BulletLegendConfigInterface)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

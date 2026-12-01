@@ -78,7 +78,7 @@ export class VisAnnotationsComponent implements AnnotationsConfigInterface, Afte
    * ```
    * To learn more, see our docs https://unovis.dev/docs/components/Annotations/
    * Default: `[]` */
-  @Input() items: AnnotationItem[] | undefined
+  @Input() items!: AnnotationItem[] | undefined
 
   /** Debug option to render bounding boxes around text elements. Default: `false` */
   @Input() renderTextBoundingBoxes?: boolean
@@ -98,7 +98,7 @@ export class VisAnnotationsComponent implements AnnotationsConfigInterface, Afte
   private getConfig (): AnnotationsConfigInterface {
     const { duration, events, attributes, items, renderTextBoundingBoxes } = this
     const config = { duration, events, attributes, items, renderTextBoundingBoxes }
-    const keys = Object.keys(config) as (keyof AnnotationsConfigInterface)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

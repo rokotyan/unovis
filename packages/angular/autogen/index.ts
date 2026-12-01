@@ -24,13 +24,13 @@ const getComponentDirPath = (component: AngularComponentInput): string =>
 runComponentGenerator<AngularComponentInput>({
   generateComponentFiles: (component) => {
     const { configProperties, configInterfaceMembers, generics, statements, importSourceMap } = getConfigSummary(component, skipProperties, false)
-    // Resolve D3 selections and the events that carry them through core.
-    const indexedInputs = new Set<string>()
+    // Read callback rest parameters and D3 selection types directly from the core config.
+    const indexedInputs = new Set(configProperties.filter(property => property.type.includes('...rest')).map(property => property.name))
     const copiedMembers = configInterfaceMembers.filter(member => {
       if (!ts.isPropertySignature(member) || !ts.isIdentifier(member.name)) return true
-      if (!gatherTypeReferences([member]).some(type => D3_SELECTION_TYPE_MODULES.has(importSourceMap[type]))) return true
-      indexedInputs.add(member.name.text)
-      return false
+      const name = member.name.text
+      if (gatherTypeReferences([member]).some(type => D3_SELECTION_TYPE_MODULES.has(importSourceMap[type]))) indexedInputs.add(name)
+      return !indexedInputs.has(name)
     })
     const typeArguments = generics?.length ? `<${generics.map(g => g.name).join(', ')}>` : ''
     const configType = `${component.name}ConfigInterface${typeArguments}`

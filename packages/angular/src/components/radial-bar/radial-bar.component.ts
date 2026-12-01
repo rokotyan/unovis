@@ -67,11 +67,11 @@ export class VisRadialBarComponent<Datum> implements RadialBarConfigInterface<Da
   }
 
   /** Accessor function for getting the unique data record id. Used for more persistent data updates. Default: `(d, i) => d.id ?? i` */
-  @Input() id?: ((d: Datum, i: number, ...rest) => string | number)
+  @Input() id?: Required<RadialBarConfigInterface<Datum>>['id']
 
   /** Value accessor function. Returning `null` or `undefined` marks the value as missing,
    * and the corresponding bar will not be rendered. Default: `undefined` */
-  @Input() value: NumericAccessor<Datum>
+  @Input() value!: NumericAccessor<Datum>
 
   /** Maximum value accessor or an array of maximums (indexed by each datum's original position in `data` before sorting).
    * Used to scale each bar's arc length: each bar fills `(value / maxValue) * (angleRange[1] - angleRange[0])`.
@@ -137,7 +137,7 @@ export class VisRadialBarComponent<Datum> implements RadialBarConfigInterface<Da
 
   /** Background angle range. When `undefined`, the value will be taken from `angleRange`. Default: `undefined` */
   @Input() backgroundAngleRange?: [number, number]
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: RadialBar<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -160,7 +160,7 @@ export class VisRadialBarComponent<Datum> implements RadialBarConfigInterface<Da
   private getConfig (): RadialBarConfigInterface<Datum> {
     const { duration, events, attributes, id, value, maxValue, angleRange, padAngle, barMinAngle, sortFunction, cornerRadius, color, gradient, radius, trackWidth, trackPadding, reverseOrder, centralLabel, centralSubLabel, centralSubLabelWrap, centralLabelOffsetX, centralLabelOffsetY, showBackground, backgroundAngleRange } = this
     const config = { duration, events, attributes, id, value, maxValue, angleRange, padAngle, barMinAngle, sortFunction, cornerRadius, color, gradient, radius, trackWidth, trackPadding, reverseOrder, centralLabel, centralSubLabel, centralSubLabelWrap, centralLabelOffsetX, centralLabelOffsetY, showBackground, backgroundAngleRange }
-    const keys = Object.keys(config) as (keyof RadialBarConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

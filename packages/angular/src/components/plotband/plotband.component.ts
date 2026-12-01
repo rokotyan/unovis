@@ -117,7 +117,7 @@ export class VisPlotbandComponent<Datum> implements PlotbandConfigInterface<Datu
   private getConfig (): PlotbandConfigInterface<Datum> {
     const { duration, events, attributes, axis, from, to, labelText, labelPosition, labelOffsetX, labelOffsetY, labelOrientation, labelColor, labelSize } = this
     const config = { duration, events, attributes, axis, from, to, labelText, labelPosition, labelOffsetX, labelOffsetY, labelOrientation, labelColor, labelSize }
-    const keys = Object.keys(config) as (keyof PlotbandConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

@@ -14,12 +14,12 @@ import { VisGenericComponent } from '../../core'
   standalone: false,
 })
 export class VisRollingPinLegendComponent implements RollingPinLegendConfigInterface, AfterViewInit {
-  @ViewChild('container', { static: false }) containerRef: ElementRef
+  @ViewChild('container', { static: false }) containerRef!: ElementRef<HTMLDivElement>
 
   /** Rects forming a legend. Array of `string`, representing colors.
    *
    * Default: `[]` */
-  @Input() rects: RollingPinLegendItem[]
+  @Input() rects!: RollingPinLegendItem[]
 
   /** Label on the left side of the legend. Default: `undefined` */
   @Input() leftLabelText?: string
@@ -46,7 +46,7 @@ export class VisRollingPinLegendComponent implements RollingPinLegendConfigInter
   private getConfig (): RollingPinLegendConfigInterface {
     const { rects, leftLabelText, rightLabelText, labelClassName, labelFontSize } = this
     const config = { rects, leftLabelText, rightLabelText, labelClassName, labelFontSize }
-    const keys = Object.keys(config) as (keyof RollingPinLegendConfigInterface)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

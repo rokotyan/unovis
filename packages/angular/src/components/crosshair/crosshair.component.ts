@@ -76,7 +76,7 @@ export class VisCrosshairComponent<Datum> implements CrosshairConfigInterface<Da
   @Input() y?: NumericAccessor<Datum> | NumericAccessor<Datum>[]
 
   /** Accessor function for getting the unique data record id. Used for more persistent data updates. Default: `(d, i) => d.id ?? i` */
-  @Input() id?: ((d: Datum, i: number, ...rest) => string)
+  @Input() id?: Required<CrosshairConfigInterface<Datum>>['id']
 
   /** Optional color array or color accessor function for crosshair circles. Default: `d => d.color` */
   @Input() color?: ColorAccessor<Datum>
@@ -126,7 +126,8 @@ export class VisCrosshairComponent<Datum> implements CrosshairConfigInterface<Da
   @Input() tooltip?: Tooltip | undefined
 
   /** Tooltip template accessor. The function is supposed to return either a valid HTML string or an HTMLElement.
-   * When `snapToData` is `false`, `datum` will be `undefined` but `data` and `leftNearestDatumIndex` will be provided.
+   * `datum` is undefined when there is no point to snap to or when `snapToData` is false.
+   * `data` is always available, and `leftNearestDatumIndex` is set when there is a point to the left.
    * Default: `d => ''` */
   @Input() template?: (datum: Datum | undefined, x: number | Date, data: Datum[], leftNearestDatumIndex?: number) => string | HTMLElement
 
@@ -188,7 +189,7 @@ export class VisCrosshairComponent<Datum> implements CrosshairConfigInterface<Da
    * working, but a swipe that starts on the chart won't scroll the page or its scrollable containers. When `false`, the browser
    * handles touch gestures as usual and a drag hides the Crosshair once the browser takes the gesture over. Default: `true` */
   @Input() followTouchMove?: boolean
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: Crosshair<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -211,7 +212,7 @@ export class VisCrosshairComponent<Datum> implements CrosshairConfigInterface<Da
   private getConfig (): CrosshairConfigInterface<Datum> {
     const { duration, events, attributes, x, y, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, strokeColor, strokeWidth, circleRadius, showHorizontalLine, yStacked, baseline, tooltip, template, hideWhenFarFromPointer, hideWhenFarFromPointerDistance, snapToData, snapMode, getCircles, onCrosshairMove, forceShowAt, skipRangeCheck, visibilityThreshold, followTouchMove } = this
     const config = { duration, events, attributes, x, y, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, strokeColor, strokeWidth, circleRadius, showHorizontalLine, yStacked, baseline, tooltip, template, hideWhenFarFromPointer, hideWhenFarFromPointerDistance, snapToData, snapMode, getCircles, onCrosshairMove, forceShowAt, skipRangeCheck, visibilityThreshold, followTouchMove }
-    const keys = Object.keys(config) as (keyof CrosshairConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

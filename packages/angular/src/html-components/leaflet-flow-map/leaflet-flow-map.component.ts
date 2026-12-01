@@ -27,7 +27,7 @@ import { VisCoreComponent } from '../../core'
   standalone: false,
 })
 export class VisLeafletFlowMapComponent<PointDatum extends GenericDataRecord, FlowDatum extends GenericDataRecord> implements LeafletFlowMapConfigInterface<PointDatum, FlowDatum>, AfterViewInit {
-  @ViewChild('container', { static: false }) containerRef: ElementRef
+  @ViewChild('container', { static: false }) containerRef!: ElementRef<HTMLDivElement>
 
   /** Animation duration of the data update transitions in milliseconds. Default: `600` */
   @Input() duration?: number
@@ -107,7 +107,7 @@ export class VisLeafletFlowMapComponent<PointDatum extends GenericDataRecord, Fl
   @Input() fitViewOnUpdate?: boolean
 
   /** MapLibre `StyleSpecification` settings, or a URL to it. When renderer is set to`LeafletMapRenderer.Raster`, provide a template URL. Default: `undefined` */
-  @Input() style: MapLibreStyleSpecs | string | undefined
+  @Input() style!: MapLibreStyleSpecs | string | undefined
 
   /** MapLibre `StyleSpecification` settings or URL for dark theme. Default: `undefined` */
   @Input() styleDarkTheme?: MapLibreStyleSpecs | string | undefined
@@ -296,7 +296,7 @@ export class VisLeafletFlowMapComponent<PointDatum extends GenericDataRecord, Fl
 
   /** Flow source point mouse leave callback function. Default: `undefined` */
   @Input() onSourcePointMouseLeave?: (f: FlowDatum, event: MouseEvent) => void
-  @Input() data: { points: PointDatum[]; flows?: FlowDatum[] }
+  @Input() data?: { points: PointDatum[]; flows?: FlowDatum[] }
 
   component: LeafletFlowMap<PointDatum, FlowDatum> | undefined
 
@@ -316,7 +316,7 @@ export class VisLeafletFlowMapComponent<PointDatum extends GenericDataRecord, Fl
   private getConfig (): LeafletFlowMapConfigInterface<PointDatum, FlowDatum> {
     const { duration, events, attributes, width, height, flyToDuration, fitViewPadding, zoomDuration, initialBounds, fitBoundsOnUpdate, fitViewOnInit, fitViewOnUpdate, style, styleDarkTheme, accessToken, attribution, renderer, preserveDrawingBuffer, useMaplibreWorkerBlob, onMapInitialized, onMapMoveZoom, onMapMoveStart, onMapMoveEnd, onMapZoomStart, onMapZoomEnd, onMapClick, pointLongitude, pointLatitude, pointId, pointShape, pointColor, pointRadius, pointLabel, pointLabelColor, pointBottomLabel, pointCursor, pointRingWidth, selectedPointId, clusterColor, clusterRadius, clusterLabel, clusterLabelColor, clusterBottomLabel, clusterRingWidth, clusterBackground, clusterExpandOnClick, clusteringDistance, colorMap, topoJSONLayer, tooltip, ariaLabel, sourceLongitude, sourceLatitude, targetLongitude, targetLatitude, sourcePointRadius, sourcePointColor, flowParticleColor, flowParticleRadius, flowParticleSpeed, flowParticleDensity, onSourcePointClick, onSourcePointMouseEnter, onSourcePointMouseLeave } = this
     const config = { duration, events, attributes, width, height, flyToDuration, fitViewPadding, zoomDuration, initialBounds, fitBoundsOnUpdate, fitViewOnInit, fitViewOnUpdate, style, styleDarkTheme, accessToken, attribution, renderer, preserveDrawingBuffer, useMaplibreWorkerBlob, onMapInitialized, onMapMoveZoom, onMapMoveStart, onMapMoveEnd, onMapZoomStart, onMapZoomEnd, onMapClick, pointLongitude, pointLatitude, pointId, pointShape, pointColor, pointRadius, pointLabel, pointLabelColor, pointBottomLabel, pointCursor, pointRingWidth, selectedPointId, clusterColor, clusterRadius, clusterLabel, clusterLabelColor, clusterBottomLabel, clusterRingWidth, clusterBackground, clusterExpandOnClick, clusteringDistance, colorMap, topoJSONLayer, tooltip, ariaLabel, sourceLongitude, sourceLatitude, targetLongitude, targetLatitude, sourcePointRadius, sourcePointColor, flowParticleColor, flowParticleRadius, flowParticleSpeed, flowParticleDensity, onSourcePointClick, onSourcePointMouseEnter, onSourcePointMouseLeave }
-    const keys = Object.keys(config) as (keyof LeafletFlowMapConfigInterface<PointDatum, FlowDatum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

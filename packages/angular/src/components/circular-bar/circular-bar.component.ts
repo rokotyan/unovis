@@ -66,11 +66,11 @@ export class VisCircularBarComponent<Datum> implements CircularBarConfigInterfac
   }
 
   /** Accessor function for getting the unique data record id. Used for more persistent data updates. Default: `(d, i) => d.id ?? i` */
-  @Input() id?: ((d: Datum, i: number, ...rest) => string | number)
+  @Input() id?: Required<CircularBarConfigInterface<Datum>>['id']
 
   /** Value accessor function. Returning `null` or `undefined` marks the value as missing,
    * and the corresponding bar will not be rendered. Default: `undefined` */
-  @Input() value: NumericAccessor<Datum>
+  @Input() value!: NumericAccessor<Datum>
 
   /** Maximum value accessor or an array of maximums (indexed by each datum's original position in `data` before sorting).
    * Used to scale each bar's length: a bar with `value === maxValue` reaches the outer radius of the chart.
@@ -134,7 +134,7 @@ export class VisCircularBarComponent<Datum> implements CircularBarConfigInterfac
    * the `--vis-circular-bar-background-color` and `--vis-dark-circular-bar-background-color` CSS variables.
    * Default: `true` */
   @Input() showBackground?: boolean
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: CircularBar<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -157,7 +157,7 @@ export class VisCircularBarComponent<Datum> implements CircularBarConfigInterfac
   private getConfig (): CircularBarConfigInterface<Datum> {
     const { duration, events, attributes, id, value, maxValue, angleRange, barPadding, barMinLength, sortFunction, cornerRadius, innerCornerRadius, color, radius, innerRadius, icon, iconSize, showBackground } = this
     const config = { duration, events, attributes, id, value, maxValue, angleRange, barPadding, barMinLength, sortFunction, cornerRadius, innerCornerRadius, color, radius, innerRadius, icon, iconSize, showBackground }
-    const keys = Object.keys(config) as (keyof CircularBarConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

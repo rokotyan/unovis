@@ -82,7 +82,7 @@ export class VisSankeyComponent<N extends SankeyInputNode, L extends SankeyInput
   }
 
   /** Node / Link id accessor function. Used for mapping of data updates to corresponding SVG objects. Default: `(d, i) => d.id ?? i.toString()` */
-  @Input() id?: (d: SankeyInputNode | SankeyInputLink, i: number, ...rest) => string
+  @Input() id?: Required<SankeyConfigInterface<N, L>>['id']
 
   /** Coefficient to scale the height of the diagram when the amount of links is low: `C * links.length`, clamped to `[height / 2, height]`. Default: `1/16` */
   @Input() heightNormalizationCoeff?: number
@@ -284,7 +284,7 @@ export class VisSankeyComponent<N extends SankeyInputNode, L extends SankeyInput
 
   /** Set selected nodes by unique id. Default: `undefined` */
   @Input() selectedNodeIds?: string[]
-  @Input() data: { nodes: N[]; links?: L[] }
+  @Input() data?: { nodes: N[]; links?: L[] }
 
   component: Sankey<N, L> | undefined
   public componentContainer: ContainerCore | undefined
@@ -307,7 +307,7 @@ export class VisSankeyComponent<N extends SankeyInputNode, L extends SankeyInput
   private getConfig (): SankeyConfigInterface<N, L> {
     const { duration, events, attributes, id, heightNormalizationCoeff, zoomScale, zoomPan, enableZoom, zoomExtent, zoomMode, disableZoomModifierKeys, exitTransitionType, enterTransitionType, highlightSubtreeOnHover, highlightDuration, highlightDelay, iterations, nodeSort, linkSort, nodeWidth, nodeAlign, nodeHorizontalSpacing, nodeMinHeight, nodeMaxHeight, nodePadding, nodeAdaptivePadding, showSingleNode, nodeCursor, nodeIcon, nodeColor, nodePattern, nodeGradient, nodeFixedValue, nodeIconColor, linkColor, linkPattern, linkGradient, linkValue, linkCursor, label, subLabel, labelPosition, labelVerticalAlign, labelBackground, labelFit, labelMaxWidth, labelMaxWidthTakeAvailableSpace, labelMaxWidthTakeAvailableSpaceTolerance, labelExpandTrimmedOnHover, labelTrimMode, labelFontSize, labelTextSeparator, labelTextDecoration, labelForceWordBreak, labelColor, labelCursor, labelVisibility, subLabelFontSize, subLabelColor, subLabelPlacement, subLabelTextDecoration, subLabelToLabelInlineWidthRatio, onZoom, onLayoutCalculated, selectedNodeIds } = this
     const config = { duration, events, attributes, id, heightNormalizationCoeff, zoomScale, zoomPan, enableZoom, zoomExtent, zoomMode, disableZoomModifierKeys, exitTransitionType, enterTransitionType, highlightSubtreeOnHover, highlightDuration, highlightDelay, iterations, nodeSort, linkSort, nodeWidth, nodeAlign, nodeHorizontalSpacing, nodeMinHeight, nodeMaxHeight, nodePadding, nodeAdaptivePadding, showSingleNode, nodeCursor, nodeIcon, nodeColor, nodePattern, nodeGradient, nodeFixedValue, nodeIconColor, linkColor, linkPattern, linkGradient, linkValue, linkCursor, label, subLabel, labelPosition, labelVerticalAlign, labelBackground, labelFit, labelMaxWidth, labelMaxWidthTakeAvailableSpace, labelMaxWidthTakeAvailableSpaceTolerance, labelExpandTrimmedOnHover, labelTrimMode, labelFontSize, labelTextSeparator, labelTextDecoration, labelForceWordBreak, labelColor, labelCursor, labelVisibility, subLabelFontSize, subLabelColor, subLabelPlacement, subLabelTextDecoration, subLabelToLabelInlineWidthRatio, onZoom, onLayoutCalculated, selectedNodeIds }
-    const keys = Object.keys(config) as (keyof SankeyConfigInterface<N, L>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

@@ -67,7 +67,7 @@ export class VisHeatmapComponent<Datum> implements HeatmapConfigInterface<Datum>
   }
 
   /** Value accessor function. Drives the cell color. Returning `null` or `undefined` renders an empty cell. Default: `undefined` */
-  @Input() value: NumericAccessor<Datum>
+  @Input() value!: NumericAccessor<Datum>
 
   /** Per-cell color accessor function. Takes precedence over `colorRange` when it resolves to a color. Default: `undefined` */
   @Input() color?: ColorAccessor<Datum>
@@ -118,7 +118,7 @@ export class VisHeatmapComponent<Datum> implements HeatmapConfigInterface<Datum>
   /** Hide row and column labels that overlap their neighbours. Collisions are resolved independently per axis,
    * keeping the top-most row label and left-most column label of each overlapping group visible. Default: `true` */
   @Input() labelHideOverlapping?: boolean
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: Heatmap<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -141,7 +141,7 @@ export class VisHeatmapComponent<Datum> implements HeatmapConfigInterface<Datum>
   private getConfig (): HeatmapConfigInterface<Datum> {
     const { duration, events, attributes, value, color, colorRange, colorDomain, numRows, numColumns, layout, offset, cellSize, cellPadding, cellCornerRadius, cursor, columnLabel, rowLabel, labelHideOverlapping } = this
     const config = { duration, events, attributes, value, color, colorRange, colorDomain, numRows, numColumns, layout, offset, cellSize, cellPadding, cellCornerRadius, cursor, columnLabel, rowLabel, labelHideOverlapping }
-    const keys = Object.keys(config) as (keyof HeatmapConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

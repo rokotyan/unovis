@@ -178,7 +178,7 @@ export class VisAxisComponent<Datum> implements AxisConfigInterface<Datum>, Afte
   /** The size of the tick marks in pixels. Accepts a single number (applies to both inner and outer ticks)
    * or a tuple `[innerTickSize, outerTickSize]`. Default: `6` */
   @Input() tickSize?: number | [number, number]
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: Axis<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -201,7 +201,7 @@ export class VisAxisComponent<Datum> implements AxisConfigInterface<Datum>, Afte
   private getConfig (): AxisConfigInterface<Datum> {
     const { duration, events, attributes, position, type, fullSize, label, labelFontSize, labelMargin, labelTextFitMode, labelTextTrimType, labelTextSeparator, labelColor, gridLine, tickLine, domainLine, minMaxTicksOnly, minMaxTicksOnlyShowGridLines, minMaxTicksOnlyWhenWidthIsLess, tickFormat, tickValues, numTicks, tickSpacing, tickTextFitMode, tickTextWidth, tickTextSeparator, tickTextForceWordBreak, tickTextTrimType, tickTextFontSize, tickTextAlign, tickTextColor, tickTextAngle, tickTextAdaptiveSets, tickTextHideOverlapping, tickPadding, tickSize } = this
     const config = { duration, events, attributes, position, type, fullSize, label, labelFontSize, labelMargin, labelTextFitMode, labelTextTrimType, labelTextSeparator, labelColor, gridLine, tickLine, domainLine, minMaxTicksOnly, minMaxTicksOnlyShowGridLines, minMaxTicksOnlyWhenWidthIsLess, tickFormat, tickValues, numTicks, tickSpacing, tickTextFitMode, tickTextWidth, tickTextSeparator, tickTextForceWordBreak, tickTextTrimType, tickTextFontSize, tickTextAlign, tickTextColor, tickTextAngle, tickTextAdaptiveSets, tickTextHideOverlapping, tickPadding, tickSize }
-    const keys = Object.keys(config) as (keyof AxisConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

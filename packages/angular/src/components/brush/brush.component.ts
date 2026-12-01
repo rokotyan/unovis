@@ -99,7 +99,7 @@ export class VisBrushComponent<Datum> implements BrushConfigInterface<Datum>, Af
   /** Extend the brush height by the specified number of pixels. This can be convenient when you have thick lines
    * at the bottom of the chart and you want to ensure they stay fully covered by the brush. Default: `0` */
   @Input() brushHeightExtend?: number
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: Brush<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -122,7 +122,7 @@ export class VisBrushComponent<Datum> implements BrushConfigInterface<Datum>, Af
   private getConfig (): BrushConfigInterface<Datum> {
     const { duration, events, attributes, onBrush, onBrushStart, onBrushMove, onBrushEnd, handleWidth, selection, draggable, handlePosition, selectionMinLength, brushHeightExtend } = this
     const config = { duration, events, attributes, onBrush, onBrushStart, onBrushMove, onBrushEnd, handleWidth, selection, draggable, handlePosition, selectionMinLength, brushHeightExtend }
-    const keys = Object.keys(config) as (keyof BrushConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

@@ -29,6 +29,7 @@
   "scripts": {
     "ng": "ng",
     "build": "ng build",
+    "typecheck:strict": "ngc --noEmit -p tsconfig.lib.prod.json",
     "watch": "ng build --watch --configuration development",
     "generate": "tsx ./autogen/index.ts",
     "gallery": "node gallery",

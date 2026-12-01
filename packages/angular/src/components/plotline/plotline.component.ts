@@ -124,7 +124,7 @@ export class VisPlotlineComponent<Datum> implements PlotlineConfigInterface<Datu
   private getConfig (): PlotlineConfigInterface<Datum> {
     const { duration, events, attributes, lineWidth, axis, value, lineStyle, labelText, labelPosition, labelOffsetX, labelOffsetY, labelOrientation, labelColor, labelSize } = this
     const config = { duration, events, attributes, lineWidth, axis, value, lineStyle, labelText, labelPosition, labelOffsetX, labelOffsetY, labelOrientation, labelColor, labelSize }
-    const keys = Object.keys(config) as (keyof PlotlineConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

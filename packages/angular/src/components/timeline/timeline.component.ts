@@ -72,10 +72,10 @@ export class VisTimelineComponent<Datum> implements TimelineConfigInterface<Datu
   }
 
   /** Accessor function for getting the values along the X axis. Default: `undefined` */
-  @Input() x: NumericAccessor<Datum>
+  @Input() x!: NumericAccessor<Datum>
 
   /** Accessor function for getting the unique data record id. Used for more persistent data updates. Default: `(d, i) => d.id ?? i` */
-  @Input() id?: ((d: Datum, i: number, ...rest) => string)
+  @Input() id?: Required<TimelineConfigInterface<Datum>>['id']
 
   /** Timeline item color accessor function. Default: `d => d.color` */
   @Input() color?: ColorAccessor<Datum>
@@ -224,7 +224,7 @@ export class VisTimelineComponent<Datum> implements TimelineConfigInterface<Datu
 
   /** Scrolling callback function: `(scrollTop: number) => void`. Default: `undefined` */
   @Input() onScroll?: (scrollTop: number) => void
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: Timeline<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -247,7 +247,7 @@ export class VisTimelineComponent<Datum> implements TimelineConfigInterface<Datu
   private getConfig (): TimelineConfigInterface<Datum> {
     const { duration, events, attributes, x, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, type, length, cursor, lineRow, lineDuration, pattern, gradient, lineWidth, lineCap, lineStartIcon, lineStartIconColor, lineStartIconSize, lineStartIconArrangement, lineEndIcon, lineEndIconColor, lineEndIconSize, lineEndIconArrangement, lineCursor, showEmptySegments, showEmptySegmentsCorrectPosition, rowHeight, alternatingRowColors, showLabels, labelWidth, maxLabelWidth, showRowLabels, rowLabelStyle, rowLabelFormatter, rowIcon, rowLabelWidth, rowMaxLabelWidth, rowLabelTextAlign, rowLabelTrimMode, rowLabelMargin, rowFillEmptySpace, arrows, animationLineEnterPosition, animationLineExitPosition, onScroll } = this
     const config = { duration, events, attributes, x, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, type, length, cursor, lineRow, lineDuration, pattern, gradient, lineWidth, lineCap, lineStartIcon, lineStartIconColor, lineStartIconSize, lineStartIconArrangement, lineEndIcon, lineEndIconColor, lineEndIconSize, lineEndIconArrangement, lineCursor, showEmptySegments, showEmptySegmentsCorrectPosition, rowHeight, alternatingRowColors, showLabels, labelWidth, maxLabelWidth, showRowLabels, rowLabelStyle, rowLabelFormatter, rowIcon, rowLabelWidth, rowMaxLabelWidth, rowLabelTextAlign, rowLabelTrimMode, rowLabelMargin, rowFillEmptySpace, arrows, animationLineEnterPosition, animationLineExitPosition, onScroll }
-    const keys = Object.keys(config) as (keyof TimelineConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

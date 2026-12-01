@@ -68,10 +68,10 @@ export class VisDonutComponent<Datum> implements DonutConfigInterface<Datum>, Af
   }
 
   /** Accessor function for getting the unique data record id. Used for more persistent data updates. Default: `(d, i) => d.id ?? i` */
-  @Input() id?: ((d: Datum, i: number, ...rest) => string | number)
+  @Input() id?: Required<DonutConfigInterface<Datum>>['id']
 
   /** Value accessor function. Default: `undefined` */
-  @Input() value: NumericAccessor<Datum>
+  @Input() value!: NumericAccessor<Datum>
 
   /** Diagram angle range. Default: `[0, 2 * Math.PI]` */
   @Input() angleRange?: [number, number]
@@ -149,7 +149,7 @@ export class VisDonutComponent<Datum> implements DonutConfigInterface<Datum>, Af
 
   /** Central label and sub-label vertical offset in pixels. Default: `undefined` */
   @Input() centralLabelOffsetY?: number
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: Donut<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -172,7 +172,7 @@ export class VisDonutComponent<Datum> implements DonutConfigInterface<Datum>, Af
   private getConfig (): DonutConfigInterface<Datum> {
     const { duration, events, attributes, id, value, angleRange, padAngle, minSegmentAngle, sortFunction, cornerRadius, color, pattern, icon, iconSize, gradient, radius, arcWidth, centralLabel, centralSubLabel, centralSubLabelWrap, showEmptySegments, emptySegmentAngle, showBackground, backgroundAngleRange, centralLabelOffsetX, centralLabelOffsetY } = this
     const config = { duration, events, attributes, id, value, angleRange, padAngle, minSegmentAngle, sortFunction, cornerRadius, color, pattern, icon, iconSize, gradient, radius, arcWidth, centralLabel, centralSubLabel, centralSubLabelWrap, showEmptySegments, emptySegmentAngle, showBackground, backgroundAngleRange, centralLabelOffsetX, centralLabelOffsetY }
-    const keys = Object.keys(config) as (keyof DonutConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

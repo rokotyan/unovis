@@ -75,7 +75,7 @@ export class VisTreemapComponent<Datum> implements TreemapConfigInterface<Datum>
   @Input() value?: NumericAccessor<Datum>
 
   /** Array of accessor functions to defined the nested groups. Default: `[]` */
-  @Input() layers: StringAccessor<Datum>[]
+  @Input() layers!: StringAccessor<Datum>[]
 
   /**  */
   @Input() numberFormat?: (value: number) => string
@@ -151,7 +151,7 @@ export class VisTreemapComponent<Datum> implements TreemapConfigInterface<Datum>
 
   /** Minimum size for labels in pixels. Default: `20` */
   @Input() minTileSizeForLabel?: number
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: Treemap<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -174,7 +174,7 @@ export class VisTreemapComponent<Datum> implements TreemapConfigInterface<Datum>
   private getConfig (): TreemapConfigInterface<Datum> {
     const { duration, events, attributes, id, value, layers, numberFormat, tileLabel, tileColor, tileGradient, tileFunction, tileSort, tilePadding, tilePaddingTop, tileShowHtmlTooltip, labelInternalNodes, labelOffsetX, labelOffsetY, labelFit, labelTrimMode, tileBorderRadius, tileBorderRadiusFactor, enableLightnessVariance, enableTileLabelFontSizeVariation, tileLabelSmallFontSize, tileLabelMediumFontSize, tileLabelLargeFontSize, showTileClickAffordance, lightnessVariationAmount, minTileSizeForLabel } = this
     const config = { duration, events, attributes, id, value, layers, numberFormat, tileLabel, tileColor, tileGradient, tileFunction, tileSort, tilePadding, tilePaddingTop, tileShowHtmlTooltip, labelInternalNodes, labelOffsetX, labelOffsetY, labelFit, labelTrimMode, tileBorderRadius, tileBorderRadiusFactor, enableLightnessVariance, enableTileLabelFontSizeVariation, tileLabelSmallFontSize, tileLabelMediumFontSize, tileLabelLargeFontSize, showTileClickAffordance, lightnessVariationAmount, minTileSizeForLabel }
-    const keys = Object.keys(config) as (keyof TreemapConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

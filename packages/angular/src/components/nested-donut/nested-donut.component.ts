@@ -98,7 +98,7 @@ export class VisNestedDonutComponent<Datum> implements NestedDonutConfigInterfac
   @Input() sort?: (a: NestedDonutSegment<Datum>, b: NestedDonutSegment<Datum>) => number
 
   /** Array of accessor functions to defined the nested groups. Default: `[]` */
-  @Input() layers: StringAccessor<Datum>[]
+  @Input() layers!: StringAccessor<Datum>[]
 
   /** Configuration properties for individual layers. Accepts an accessor or constant of type:
    * {
@@ -142,7 +142,7 @@ export class VisNestedDonutComponent<Datum> implements NestedDonutConfigInterfac
 
   /** Show labels for individual segments. Default: `true` */
   @Input() showSegmentLabels?: boolean
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: NestedDonut<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -165,7 +165,7 @@ export class VisNestedDonutComponent<Datum> implements NestedDonutConfigInterfac
   private getConfig (): NestedDonutConfigInterface<Datum> {
     const { duration, events, attributes, angleRange, direction, value, centralLabel, centralSubLabel, centralSubLabelWrap, showBackground, sort, layers, layerSettings, layerPadding, cornerRadius, emptySegmentAngle, hideOverflowingSegmentLabels, segmentColor, segmentPattern, gradient, segmentLabel, segmentLabelColor, showEmptySegments, showSegmentLabels } = this
     const config = { duration, events, attributes, angleRange, direction, value, centralLabel, centralSubLabel, centralSubLabelWrap, showBackground, sort, layers, layerSettings, layerPadding, cornerRadius, emptySegmentAngle, hideOverflowingSegmentLabels, segmentColor, segmentPattern, gradient, segmentLabel, segmentLabelColor, showEmptySegments, showSegmentLabels }
-    const keys = Object.keys(config) as (keyof NestedDonutConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

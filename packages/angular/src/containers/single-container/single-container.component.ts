@@ -4,8 +4,6 @@ import { Component, ViewChild, ElementRef, AfterViewInit, Input, OnDestroy, Simp
 import { SingleContainer } from '@unovis/ts/containers/single-container'
 import { SingleContainerConfigInterface } from '@unovis/ts/containers/single-container/config'
 import { ComponentCore } from '@unovis/ts/core/component'
-import { Tooltip } from '@unovis/ts/components/tooltip'
-import { Annotations } from '@unovis/ts/components/annotations'
 import { Spacing } from '@unovis/ts/types/spacing'
 import { Sizing } from '@unovis/ts/types/component'
 import { ColorFunction } from '@unovis/ts/types/accessor'
@@ -22,10 +20,10 @@ import { VisAnnotationsComponent } from '../../components/annotations/annotation
   standalone: false,
 })
 export class VisSingleContainerComponent<Data = unknown, C extends ComponentCore<Data> = ComponentCore<Data>> implements AfterViewInit, OnDestroy {
-  @ViewChild('container', { static: false }) containerRef: ElementRef
-  @ContentChild(VisCoreComponent) visComponent: VisCoreComponent
-  @ContentChild(VisTooltipComponent) tooltipComponent: VisTooltipComponent
-  @ContentChild(VisAnnotationsComponent) annotationsComponent: VisAnnotationsComponent
+  @ViewChild('container', { static: false }) containerRef!: ElementRef<HTMLDivElement>
+  @ContentChild(VisCoreComponent) visComponent?: VisCoreComponent
+  @ContentChild(VisTooltipComponent) tooltipComponent?: VisTooltipComponent
+  @ContentChild(VisAnnotationsComponent) annotationsComponent?: VisAnnotationsComponent
 
   /** Width in pixels or in CSS units.
    * Percentage units `"%"` are not supported here. If you want to set `width` as a percentage, do it via `style` or `class`
@@ -61,12 +59,12 @@ export class VisSingleContainerComponent<Data = unknown, C extends ComponentCore
   /** Data to be passed to the component. Default: `undefined`. */
   @Input() data?: Data
 
-  chart: SingleContainer<Data>
+  chart!: SingleContainer<Data>
 
   ngAfterViewInit (): void {
     this.chart = new SingleContainer<Data>(this.containerRef.nativeElement, this.getConfig(), this.data)
     // We pass the container for the component to trigger re-render if the data has changed
-    this.visComponent.componentContainer = this.chart
+    if (this.visComponent) this.visComponent.componentContainer = this.chart
   }
 
   ngOnChanges (changes: SimpleChanges): void {
@@ -83,14 +81,14 @@ export class VisSingleContainerComponent<Data = unknown, C extends ComponentCore
   getConfig (): SingleContainerConfigInterface<Data> {
     const { width, height, duration, margin, ariaLabel, svgDefs, sizing, colorFunction } = this
 
-    const component = this.visComponent?.component as C
-    const tooltip = this.tooltipComponent?.component as Tooltip
-    const annotations = this.annotationsComponent?.component as Annotations
+    const component = this.visComponent?.component as C | undefined
+    const tooltip = this.tooltipComponent?.component
+    const annotations = this.annotationsComponent?.component
 
     return { width, height, duration, margin, component, tooltip, ariaLabel, annotations, svgDefs, sizing, colorFunction }
   }
 
   ngOnDestroy (): void {
-    this.chart.destroy()
+    this.chart?.destroy()
   }
 }

@@ -114,7 +114,7 @@ export class VisChordDiagramComponent<N extends ChordInputNode, L extends ChordI
 
   /** The exponent property of the radius scale. Default: `2` */
   @Input() radiusScaleExponent?: number
-  @Input() data: { nodes: N[]; links?: L[] }
+  @Input() data?: { nodes: N[]; links?: L[] }
 
   component: ChordDiagram<N, L> | undefined
   public componentContainer: ContainerCore | undefined
@@ -137,7 +137,7 @@ export class VisChordDiagramComponent<N extends ChordInputNode, L extends ChordI
   private getConfig (): ChordDiagramConfigInterface<N, L> {
     const { duration, events, attributes, angleRange, cornerRadius, highlightedNodeId, highlightedLinkIds, linkColor, linkPattern, linkValue, nodeLevels, nodeWidth, nodeColor, nodePattern, nodeLabel, nodeLabelColor, nodeLabelAlignment, padAngle, radiusScaleExponent } = this
     const config = { duration, events, attributes, angleRange, cornerRadius, highlightedNodeId, highlightedLinkIds, linkColor, linkPattern, linkValue, nodeLevels, nodeWidth, nodeColor, nodePattern, nodeLabel, nodeLabelColor, nodeLabelAlignment, padAngle, radiusScaleExponent }
-    const keys = Object.keys(config) as (keyof ChordDiagramConfigInterface<N, L>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

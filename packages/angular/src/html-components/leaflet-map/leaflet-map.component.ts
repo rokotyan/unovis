@@ -27,7 +27,7 @@ import { VisCoreComponent } from '../../core'
   standalone: false,
 })
 export class VisLeafletMapComponent<Datum extends GenericDataRecord> implements LeafletMapConfigInterface<Datum>, AfterViewInit {
-  @ViewChild('container', { static: false }) containerRef: ElementRef
+  @ViewChild('container', { static: false }) containerRef!: ElementRef<HTMLDivElement>
 
   /** Animation duration of the data update transitions in milliseconds. Default: `600` */
   @Input() duration?: number
@@ -107,7 +107,7 @@ export class VisLeafletMapComponent<Datum extends GenericDataRecord> implements 
   @Input() fitViewOnUpdate?: boolean
 
   /** MapLibre `StyleSpecification` settings, or a URL to it. When renderer is set to`LeafletMapRenderer.Raster`, provide a template URL. Default: `undefined` */
-  @Input() style: MapLibreStyleSpecs | string | undefined
+  @Input() style!: MapLibreStyleSpecs | string | undefined
 
   /** MapLibre `StyleSpecification` settings or URL for dark theme. Default: `undefined` */
   @Input() styleDarkTheme?: MapLibreStyleSpecs | string | undefined
@@ -257,7 +257,7 @@ export class VisLeafletMapComponent<Datum extends GenericDataRecord> implements 
   /** Alternative text description of the chart for accessibility purposes. It will be applied as an
    * `aria-label` attribute to the div element containing your chart. Default: `undefined`. */
   @Input() ariaLabel?: string | null | undefined
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: LeafletMap<Datum> | undefined
 
@@ -277,7 +277,7 @@ export class VisLeafletMapComponent<Datum extends GenericDataRecord> implements 
   private getConfig (): LeafletMapConfigInterface<Datum> {
     const { duration, events, attributes, width, height, flyToDuration, fitViewPadding, zoomDuration, initialBounds, fitBoundsOnUpdate, fitViewOnInit, fitViewOnUpdate, style, styleDarkTheme, accessToken, attribution, renderer, preserveDrawingBuffer, useMaplibreWorkerBlob, onMapInitialized, onMapMoveZoom, onMapMoveStart, onMapMoveEnd, onMapZoomStart, onMapZoomEnd, onMapClick, pointLongitude, pointLatitude, pointId, pointShape, pointColor, pointRadius, pointLabel, pointLabelColor, pointBottomLabel, pointCursor, pointRingWidth, selectedPointId, clusterColor, clusterRadius, clusterLabel, clusterLabelColor, clusterBottomLabel, clusterRingWidth, clusterBackground, clusterExpandOnClick, clusteringDistance, colorMap, topoJSONLayer, tooltip, ariaLabel } = this
     const config = { duration, events, attributes, width, height, flyToDuration, fitViewPadding, zoomDuration, initialBounds, fitBoundsOnUpdate, fitViewOnInit, fitViewOnUpdate, style, styleDarkTheme, accessToken, attribution, renderer, preserveDrawingBuffer, useMaplibreWorkerBlob, onMapInitialized, onMapMoveZoom, onMapMoveStart, onMapMoveEnd, onMapZoomStart, onMapZoomEnd, onMapClick, pointLongitude, pointLatitude, pointId, pointShape, pointColor, pointRadius, pointLabel, pointLabelColor, pointBottomLabel, pointCursor, pointRingWidth, selectedPointId, clusterColor, clusterRadius, clusterLabel, clusterLabelColor, clusterBottomLabel, clusterRingWidth, clusterBackground, clusterExpandOnClick, clusteringDistance, colorMap, topoJSONLayer, tooltip, ariaLabel }
-    const keys = Object.keys(config) as (keyof LeafletMapConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

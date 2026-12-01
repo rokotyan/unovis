@@ -14,7 +14,7 @@ import { VisGenericComponent } from '../../core'
   standalone: false,
 })
 export class VisFlowLegendComponent implements FlowLegendConfigInterface, AfterViewInit {
-  @ViewChild('container', { static: false }) containerRef: ElementRef
+  @ViewChild('container', { static: false }) containerRef!: ElementRef<HTMLDivElement>
 
   /** Margin around the legend. Default: `undefined` */
   @Input() margin?: Spacing
@@ -62,7 +62,7 @@ export class VisFlowLegendComponent implements FlowLegendConfigInterface, AfterV
   private getConfig (): FlowLegendConfigInterface {
     const { margin, customWidth, items, spacing, lineColor, labelColor, labelFontSize, arrowSymbol, arrowColor, arrowSymbolYOffset, onLegendItemClick } = this
     const config = { margin, customWidth, items, spacing, lineColor, labelColor, labelFontSize, arrowSymbol, arrowColor, arrowSymbolYOffset, onLegendItemClick }
-    const keys = Object.keys(config) as (keyof FlowLegendConfigInterface)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

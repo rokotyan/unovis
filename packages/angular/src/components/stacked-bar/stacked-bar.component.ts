@@ -71,13 +71,13 @@ export class VisStackedBarComponent<Datum> implements StackedBarConfigInterface<
   }
 
   /** Accessor function for getting the values along the X axis. Default: `undefined` */
-  @Input() x: NumericAccessor<Datum>
+  @Input() x!: NumericAccessor<Datum>
 
   /** A single of multiple accessor functions for getting the values along the Y axis. Default: `undefined` */
-  @Input() y: NumericAccessor<Datum> | NumericAccessor<Datum>[]
+  @Input() y!: NumericAccessor<Datum> | NumericAccessor<Datum>[]
 
   /** Accessor function for getting the unique data record id. Used for more persistent data updates. Default: `(d, i) => d.id ?? i` */
-  @Input() id?: ((d: Datum, i: number, ...rest) => string)
+  @Input() id?: Required<StackedBarConfigInterface<Datum>>['id']
 
   /** Bar color accessor function. Default: `d => d.color` */
   @Input() color?: ColorAccessor<Datum>
@@ -152,7 +152,7 @@ export class VisStackedBarComponent<Datum> implements StackedBarConfigInterface<
 
   /** Chart orientation: `Orientation.Vertical` or `Orientation.Horizontal`. Default `Orientation.Vertical` */
   @Input() orientation?: Orientation | string
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: StackedBar<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -175,7 +175,7 @@ export class VisStackedBarComponent<Datum> implements StackedBarConfigInterface<
   private getConfig (): StackedBarConfigInterface<Datum> {
     const { duration, events, attributes, x, y, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, pattern, gradient, barStyle, baseline, barWidth, barMaxWidth, dataStep, barPadding, roundedCorners, cursor, barMinHeight1Px, barMinHeightZeroValue, orientation } = this
     const config = { duration, events, attributes, x, y, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, pattern, gradient, barStyle, baseline, barWidth, barMaxWidth, dataStep, barPadding, roundedCorners, cursor, barMinHeight1Px, barMinHeightZeroValue, orientation }
-    const keys = Object.keys(config) as (keyof StackedBarConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

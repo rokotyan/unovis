@@ -97,7 +97,7 @@ export class VisFreeBrushComponent<Datum> implements FreeBrushConfigInterface<Da
 
   /** Automatically hide the brush after selection. Default: `true` */
   @Input() autoHide?: boolean
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: FreeBrush<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -120,7 +120,7 @@ export class VisFreeBrushComponent<Datum> implements FreeBrushConfigInterface<Da
   private getConfig (): FreeBrushConfigInterface<Datum> {
     const { duration, events, attributes, mode, onBrush, onBrushStart, onBrushMove, onBrushEnd, handleWidth, selection, selectionMinLength, autoHide } = this
     const config = { duration, events, attributes, mode, onBrush, onBrushStart, onBrushMove, onBrushEnd, handleWidth, selection, selectionMinLength, autoHide }
-    const keys = Object.keys(config) as (keyof FreeBrushConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

@@ -63,15 +63,15 @@ import { ${provide} } from '../../core'
   standalone: false,
 })
 export class Vis${componentName}Component${genericsDefStr} implements ${componentName}ConfigInterface${genericsStr}, AfterViewInit {
-  ${isStandAlone ? '@ViewChild(\'container\', { static: false }) containerRef: ElementRef' : ''}
+  ${isStandAlone ? '@ViewChild(\'container\', { static: false }) containerRef!: ElementRef<HTMLDivElement>' : ''}
 ${
   configProps
     .map((p: ConfigProperty) => `
       ${getJSDocComments(p.doc ?? [])}
-      @Input() ${p.name}${p.required ? '' : '?'}: ${checkGeneric(p.type, generics)}`)
+      @Input() ${p.name}${p.required ? '!' : '?'}: ${checkGeneric(p.type, generics)}`)
     .join('\n')
 }
-  ${dataType ? `@Input() data: ${dataType}\n` : ''}
+  ${dataType ? `@Input() data?: ${dataType}\n` : ''}
   component: ${componentName}${genericsStr} | undefined
   ${isStandAlone ? '' : 'public componentContainer: ContainerCore | undefined\n'}
   ngAfterViewInit (): void {
@@ -92,7 +92,7 @@ ${
   private getConfig (): ${componentName}ConfigInterface${genericsStr} {
     const { ${configProps.map(key => key.name).join(', ')} } = this
     const config = { ${configProps.map(key => key.name).join(', ')} }
-    const keys = Object.keys(config) as (keyof ${componentName}ConfigInterface${genericsStr})[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

@@ -68,13 +68,13 @@ export class VisXYLabelsComponent<Datum> implements XYLabelsConfigInterface<Datu
   }
 
   /** Accessor function for getting the values along the X axis. Default: `undefined` */
-  @Input() x: NumericAccessor<Datum>
+  @Input() x!: NumericAccessor<Datum>
 
   /** Single Y accessor function. Default: `undefined` */
-  @Input() y: NumericAccessor<Datum>
+  @Input() y!: NumericAccessor<Datum>
 
   /** Accessor function for getting the unique data record id. Used for more persistent data updates. Default: `(d, i) => d.id ?? i` */
-  @Input() id?: ((d: Datum, i: number, ...rest) => string)
+  @Input() id?: Required<XYLabelsConfigInterface<Datum>>['id']
 
   /** Label color accessor function. Default: `d => d.color` */
   @Input() color?: ColorAccessor<Datum>
@@ -138,7 +138,7 @@ export class VisXYLabelsComponent<Datum> implements XYLabelsConfigInterface<Datu
 
   /** Cluster label color accessor function. Default: `null` */
   @Input() clusterLabelColor?: ColorAccessor<XYLabel<Datum>[]>
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: XYLabels<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -161,7 +161,7 @@ export class VisXYLabelsComponent<Datum> implements XYLabelsConfigInterface<Datu
   private getConfig (): XYLabelsConfigInterface<Datum> {
     const { duration, events, attributes, x, y, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, xPositioning, yPositioning, labelFontSize, label, backgroundColor, cursor, labelTextBrightnessRatio, clustering, clusterLabel, clusterFontSize, clusterBackgroundColor, clusterCursor, clusterLabelColor } = this
     const config = { duration, events, attributes, x, y, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, xPositioning, yPositioning, labelFontSize, label, backgroundColor, cursor, labelTextBrightnessRatio, clustering, clusterLabel, clusterFontSize, clusterBackgroundColor, clusterCursor, clusterLabelColor }
-    const keys = Object.keys(config) as (keyof XYLabelsConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

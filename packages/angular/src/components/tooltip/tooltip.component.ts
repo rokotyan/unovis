@@ -110,7 +110,7 @@ export class VisTooltipComponent implements TooltipConfigInterface, AfterViewIni
   private getConfig (): TooltipConfigInterface {
     const { components, container, followCursor, allowHover, horizontalPlacement, horizontalShift, verticalPlacement, verticalShift, triggers, attributes, className, hideDelay, showDelay, followTouchMove } = this
     const config = { components, container, followCursor, allowHover, horizontalPlacement, horizontalShift, verticalPlacement, verticalShift, triggers, attributes, className, hideDelay, showDelay, followTouchMove }
-    const keys = Object.keys(config) as (keyof TooltipConfigInterface)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config

@@ -15,7 +15,6 @@ import {
 // Vis
 import { XYContainer } from '@unovis/ts/containers/xy-container'
 import { XYContainerConfigInterface } from '@unovis/ts/containers/xy-container/config'
-import { Annotations } from '@unovis/ts/components/annotations'
 import { Axis } from '@unovis/ts/components/axis'
 import { Crosshair } from '@unovis/ts/components/crosshair'
 import { Tooltip } from '@unovis/ts/components/tooltip'
@@ -37,10 +36,10 @@ import { VisAnnotationsComponent } from '../../components/annotations/annotation
   standalone: false,
 })
 export class VisXYContainerComponent<Datum> implements AfterViewInit, AfterContentInit, OnDestroy {
-  @ViewChild('container', { static: false }) containerRef: ElementRef
-  @ContentChildren(VisXYComponent) visComponents: QueryList<VisXYComponent>
-  @ContentChild(VisTooltipComponent) tooltipComponent: VisTooltipComponent
-  @ContentChild(VisAnnotationsComponent) annotationsComponent: VisAnnotationsComponent
+  @ViewChild('container', { static: false }) containerRef!: ElementRef<HTMLDivElement>
+  @ContentChildren(VisXYComponent) visComponents!: QueryList<VisXYComponent>
+  @ContentChild(VisTooltipComponent) tooltipComponent?: VisTooltipComponent
+  @ContentChild(VisAnnotationsComponent) annotationsComponent?: VisAnnotationsComponent
 
   /** Width in pixels or in CSS units.
    * Percentage units `"%"` are not supported here. If you want to set `width` as a percentage, do it via `style` or `class`
@@ -143,7 +142,7 @@ export class VisXYContainerComponent<Datum> implements AfterViewInit, AfterConte
    * have their individual data. Default: `undefined` */
   @Input() data?: Datum[] | undefined = undefined
 
-  chart: XYContainer<Datum>
+  chart!: XYContainer<Datum>
 
   ngAfterViewInit (): void {
     this.chart = new XYContainer<Datum>(this.containerRef.nativeElement, this.getConfig(), this.data)
@@ -178,13 +177,13 @@ export class VisXYContainerComponent<Datum> implements AfterViewInit, AfterConte
       yScale, yDomain, yDomainMinConstraint, yDomainMaxConstraint, yRange,
       yDirection, ariaLabel, colorFunction,
     } = this
-    const visComponents = this.visComponents.toArray().map(d => d.component)
+    const visComponents = this.visComponents.toArray().map(d => d.component).filter(component => component !== undefined)
 
-    const crosshair = visComponents.find(c => c instanceof Crosshair) as Crosshair<Datum>
-    const tooltip = this.tooltipComponent?.component as Tooltip
-    const xAxis = visComponents.find(c => c instanceof Axis && c?.config?.type === 'x') as Axis<Datum>
-    const yAxis = visComponents.find(c => c instanceof Axis && c?.config?.type === 'y') as Axis<Datum>
-    const annotations = this.annotationsComponent?.component as Annotations
+    const crosshair = visComponents.find(c => c instanceof Crosshair)
+    const tooltip = this.tooltipComponent?.component
+    const xAxis = visComponents.find((c): c is Axis<Datum> => c instanceof Axis && c.config.type === 'x')
+    const yAxis = visComponents.find((c): c is Axis<Datum> => c instanceof Axis && c.config.type === 'y')
+    const annotations = this.annotationsComponent?.component
 
     const components = visComponents.filter(c => !(c instanceof Crosshair) && !(c instanceof Tooltip) && !(c instanceof Axis))
 

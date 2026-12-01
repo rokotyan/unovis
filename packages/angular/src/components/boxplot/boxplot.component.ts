@@ -67,10 +67,10 @@ export class VisBoxplotComponent<Datum> implements BoxplotConfigInterface<Datum>
   }
 
   /** Accessor function for getting the values along the X axis. Default: `undefined` */
-  @Input() x: NumericAccessor<Datum>
+  @Input() x!: NumericAccessor<Datum>
 
   /** Accessor function for getting the unique data record id. Used for more persistent data updates. Default: `(d, i) => d.id ?? i` */
-  @Input() id?: ((d: Datum, i: number, ...rest) => string)
+  @Input() id?: Required<BoxplotConfigInterface<Datum>>['id']
 
   /** Box fill color accessor function. Default: `d => d.color` */
   @Input() color?: ColorAccessor<Datum>
@@ -127,7 +127,7 @@ export class VisBoxplotComponent<Datum> implements BoxplotConfigInterface<Datum>
 
   /** Configurable box cursor when hovering over. Default: `null` */
   @Input() cursor?: StringAccessor<Datum>
-  @Input() data: Datum[]
+  @Input() data?: Datum[]
 
   component: Boxplot<Datum> | undefined
   public componentContainer: ContainerCore | undefined
@@ -150,7 +150,7 @@ export class VisBoxplotComponent<Datum> implements BoxplotConfigInterface<Datum>
   private getConfig (): BoxplotConfigInterface<Datum> {
     const { duration, events, attributes, x, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, median, quartiles, whiskers, barWidth, barMaxWidth, dataStep, barPadding, roundedCorners, cursor } = this
     const config = { duration, events, attributes, x, id, color, colorKeys, xScale, yScale, excludeFromDomainCalculation, median, quartiles, whiskers, barWidth, barMaxWidth, dataStep, barPadding, roundedCorners, cursor }
-    const keys = Object.keys(config) as (keyof BoxplotConfigInterface<Datum>)[]
+    const keys = Object.keys(config) as (keyof typeof config)[]
     keys.forEach(key => { if (config[key] === undefined) delete config[key] })
 
     return config
