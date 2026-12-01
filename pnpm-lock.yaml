@@ -89,6 +89,11 @@ overrides:
   svgo@>=3.0.0 <3.3.5: 3.3.5
   postcss-selector-parser@>=7.0.0 <7.1.6: '>=7.1.6 <8.0.0'
 
+patchedDependencies:
+  elkjs@0.10.2:
+    hash: b3b4f8ced1ca2706fba5b4d5609985ee994daf4af1ac4725d513d5040905a549
+    path: patches/elkjs@0.10.2.patch
+
 importers:
 
   .:
@@ -231,7 +236,7 @@ importers:
         version: 3.0.0
       elkjs:
         specifier: ^0.10.0
-        version: 0.10.2
+        version: 0.10.2(patch_hash=b3b4f8ced1ca2706fba5b4d5609985ee994daf4af1ac4725d513d5040905a549)
       ng-packagr:
         specifier: ^20.0.0
         version: 20.3.2(@angular/compiler-cli@20.3.27(@angular/compiler@20.3.27)(typescript@5.9.3))(tslib@2.8.1)(typescript@5.9.3)
@@ -865,7 +870,7 @@ importers:
         version: 3.0.0
       elkjs:
         specifier: ^0.10.0
-        version: 0.10.2
+        version: 0.10.2(patch_hash=b3b4f8ced1ca2706fba5b4d5609985ee994daf4af1ac4725d513d5040905a549)
       leaflet:
         specifier: 1.7.1
         version: 1.7.1
@@ -23080,7 +23085,7 @@ snapshots:
 
   electron-to-chromium@1.5.420: {}
 
-  elkjs@0.10.2: {}
+  elkjs@0.10.2(patch_hash=b3b4f8ced1ca2706fba5b4d5609985ee994daf4af1ac4725d513d5040905a549): {}
 
   elkjs@0.9.3: {}
 

@@ -1,0 +1,13 @@
+diff --git a/lib/elk-api.d.ts b/lib/elk-api.d.ts
+index 2889095fec512048cda16d3c98e3ef4f1a7d39c9..fe6b12a0a74e63e1c444a1684a0796699f46141c 100644
+--- a/lib/elk-api.d.ts
++++ b/lib/elk-api.d.ts
+@@ -116,7 +116,7 @@ export interface ELK {
+     layout<T extends ElkNode>(
+         graph: T,
+         args?: ElkLayoutArguments
+-    ): Promise<Omit<T, 'children'> & { children?: (T['children'][number] & ElkNode)[] }>;
++    ): Promise<Omit<T, 'children'> & { children?: (NonNullable<T['children']>[number] & ElkNode)[] }>;
+     knownLayoutAlgorithms(): Promise<ElkLayoutAlgorithmDescription[]>
+     knownLayoutOptions(): Promise<ElkLayoutOptionDescription[]>
+     knownLayoutCategories(): Promise<ElkLayoutCategoryDescription[]>
