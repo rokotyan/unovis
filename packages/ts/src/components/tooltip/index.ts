@@ -20,16 +20,16 @@ export class Tooltip {
   div: Selection<HTMLElement, unknown, null, undefined>
   protected _defaultConfig = TooltipDefaultConfig as TooltipResolvedConfig
   public config: TooltipResolvedConfig = this._defaultConfig
-  prevConfig: TooltipConfigInterface
+  prevConfig: TooltipConfigInterface = this.config
   components: ComponentCore<unknown>[]
   static selectors = s
   private _setUpEventsThrottled = throttle(this._setUpEvents, 500)
   private _setContainerPositionThrottled = throttle(this._setContainerPosition, 500)
   private _isShown = false
-  private _container: HTMLElement
+  private _container: HTMLElement | undefined
   private _mutationObserver: MutationObserver
-  private _hoveredElement: HTMLElement | SVGElement
-  private _position: [number, number]
+  private _hoveredElement: HTMLElement | SVGElement | undefined
+  private _position: [number, number] | undefined
   private _overriddenHorizontalPlacement: Position.Left | Position.Right | string | undefined
   private _hideDelayTimeoutId: ReturnType<typeof setTimeout> | undefined
   private _showDelayTimeoutId: ReturnType<typeof setTimeout> | undefined
@@ -58,7 +58,7 @@ export class Tooltip {
       }
     })
 
-    this._mutationObserver.observe(this.div.node(), { childList: true, subtree: true })
+    this._mutationObserver.observe(this.element, { childList: true, subtree: true })
   }
 
   public setConfig (config: TooltipConfigInterface): void {
@@ -86,7 +86,7 @@ export class Tooltip {
     this._setContainerPositionThrottled()
   }
 
-  public getContainer (): HTMLElement {
+  public getContainer (): HTMLElement | undefined {
     return this._container
   }
 
@@ -152,7 +152,7 @@ export class Tooltip {
       window.clearTimeout(this._showDelayTimeoutId)
       this._showDelayTimeoutId = setTimeout(() => {
         this._display()
-        this.place({ x: this._position[0], y: this._position[1] })
+        if (this._position) this.place({ x: this._position[0], y: this._position[1] })
       }, this.config.showDelay)
     } else {
       this._display()
@@ -162,7 +162,8 @@ export class Tooltip {
   public place (pos: { x: number; y: number }): void {
     this._position = [pos.x, pos.y]
 
-    if (!this.hasContainer()) {
+    const container = this._container
+    if (!container?.isConnected) {
       console.warn('Unovis | Tooltip: Container was not set or is not initialized yet')
       return
     }
@@ -193,8 +194,8 @@ export class Tooltip {
         : -margin - config.verticalShift - tooltipHeight
 
     // translateX and translateY variables shift the tooltip from the default position (above the cursor, centred horizontally)
-    const [top, left] = this._constraintPosToContainer(pos.x + translateX, pos.y + translateY, tooltipWidth, tooltipHeight)
-    this._applyPosition(top, left, tooltipHeight)
+    const [top, left] = this._constraintPosToContainer(container, pos.x + translateX, pos.y + translateY, tooltipWidth, tooltipHeight)
+    this._applyPosition(container, top, left, tooltipHeight)
   }
 
   public placeByElement (hoveredElement: SVGElement | HTMLElement): void {
@@ -204,6 +205,8 @@ export class Tooltip {
     // i.e. to re-position the tooltip if the content has been changed
     // by something else and it was captured by the MutationObserver
     this._hoveredElement = hoveredElement
+    const container = this._container
+    if (!container) return
 
     // Todo: Get rid of the hardcoded margin in version 2.0
     // Can be simply replaced with `verticalShift` and `horizontalShift`
@@ -212,7 +215,7 @@ export class Tooltip {
     const tooltipWidth = this.element.offsetWidth
     const tooltipHeight = this.element.offsetHeight
     const isContainerBody = this.isContainerBody()
-    const containerWidth = isContainerBody ? window.innerWidth : this._container.scrollWidth
+    const containerWidth = isContainerBody ? window.innerWidth : container.scrollWidth
     const hoveredElementRect = hoveredElement.getBoundingClientRect()
 
     // We use D3's point transformation to get the correct position of the element by pretending it's a pointer event
@@ -222,7 +225,7 @@ export class Tooltip {
       clientY: hoveredElementRect.y,
       pageX: hoveredElementRect.x,
       pageY: hoveredElementRect.y,
-    }, this._container)
+    }, container)
 
     const horizontalPlacement = this._overriddenHorizontalPlacement || (
       config.horizontalPlacement === Position.Auto
@@ -264,8 +267,8 @@ export class Tooltip {
         break
     }
 
-    const [top, left] = this._constraintPosToContainer(elementPos[0] + translateX, elementPos[1] + translateY, tooltipWidth, tooltipHeight)
-    this._applyPosition(top, left, tooltipHeight)
+    const [top, left] = this._constraintPosToContainer(container, elementPos[0] + translateX, elementPos[1] + translateY, tooltipWidth, tooltipHeight)
+    this._applyPosition(container, top, left, tooltipHeight)
   }
 
   public isContainerBody (): boolean {
@@ -307,9 +310,9 @@ export class Tooltip {
     this.display()
   }
 
-  private _applyPosition (x: number, y: number, tooltipHeight: number): void {
+  private _applyPosition (container: HTMLElement, x: number, y: number, tooltipHeight: number): void {
     const isContainerBody = this.isContainerBody()
-    const containerHeight = isContainerBody ? window.innerHeight : this._container.scrollHeight
+    const containerHeight = isContainerBody ? window.innerHeight : container.scrollHeight
 
     this.div
       .classed(s.positionFixed, isContainerBody)
@@ -318,10 +321,10 @@ export class Tooltip {
       .style('left', `${x}px`)
   }
 
-  private _constraintPosToContainer (top: number, left: number, tooltipWidth: number, tooltipHeight: number): [number, number] {
+  private _constraintPosToContainer (container: HTMLElement, top: number, left: number, tooltipWidth: number, tooltipHeight: number): [number, number] {
     const isContainerBody = this.isContainerBody()
-    const containerHeight = isContainerBody ? window.innerHeight : this._container.scrollHeight
-    const containerWidth = isContainerBody ? window.innerWidth : this._container.scrollWidth
+    const containerHeight = isContainerBody ? window.innerHeight : container.scrollHeight
+    const containerWidth = isContainerBody ? window.innerWidth : container.scrollWidth
 
     // // Constraint to container
     const paddingX = 10
@@ -345,7 +348,7 @@ export class Tooltip {
   private _setContainerPosition (): void {
     // Tooltip position calculation relies on the parent position
     // If it's not set (static), we set it to `relative` (not a good practice)
-    if (this._container !== document.body && getComputedStyle(this._container)?.position === 'static') {
+    if (this._container && this._container !== document.body && getComputedStyle(this._container)?.position === 'static') {
       this._container.style.position = 'relative'
     }
   }
@@ -357,7 +360,7 @@ export class Tooltip {
     // Every component will have single `pointermove` and `pointerleave` event listener functions, where we'll check
     // the `path` of the event and trigger corresponding callbacks
     this.components.forEach(component => {
-      if (!component.element) return // Destroyed components don't have an element anymore
+      if (!component.element || component.isDestroyed?.()) return
       const selection = select(component.element)
 
       // A touch keeps targeting the element where it started (implicit pointer capture), so the tooltip wouldn't move on
@@ -379,7 +382,7 @@ export class Tooltip {
           if (e.pointerType === 'touch' && !e.isPrimary) return // Ignore all the fingers except the first one
 
           const { config: currentConfig } = this // get latest config because it could have been changed after the event was triggered
-          const path: (HTMLElement | SVGGElement)[] = (e.composedPath && e.composedPath()) || (e as any).path || [e.target]
+          const path: EventTarget[] = e.composedPath?.() ?? (e as PointerEvent & { path?: EventTarget[] }).path ?? [e.target].filter((target): target is EventTarget => target !== null)
 
           // Go through all of the configured triggers
           for (const className of Object.keys(currentConfig.triggers)) {
@@ -389,9 +392,9 @@ export class Tooltip {
             // Go through all of the elements in the event path (from the deepest element upwards)
             for (const el of path) {
               if (el === selection.node()) break // Break on the component's level (usually the `<g>` element)
-              if (el.classList.contains(className)) { // If there's a match, show the tooltip
+              if ((el instanceof HTMLElement || el instanceof SVGElement) && el.classList.contains(className)) { // If there's a match, show the tooltip
                 // Query the trigger elements only after a match (we need the element index for the template)
-                const els = selection.selectAll<HTMLElement | SVGGElement, unknown>(`.${className}`).nodes()
+                const els = selection.selectAll<HTMLElement | SVGElement, unknown>(`.${className}`).nodes()
                 const i = els.indexOf(el)
                 const d = select(el).datum()
                 const content = template(d, i, els)

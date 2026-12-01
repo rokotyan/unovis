@@ -33,7 +33,7 @@ export const globalStyles = injectGlobal`
   }
 `
 
-export const labels = (spacing: number, lineColor: string, items: FlowLegendItem[]): string => css`
+export const labels = (spacing: number | undefined, lineColor: string | undefined, items: FlowLegendItem[]): string => css`
   label: labels;
 
   position: relative;
@@ -78,7 +78,7 @@ export const clickable = css`
   }
 `
 
-export const label = (labelFontSize: number, labelColor: string): string => css`
+export const label = (labelFontSize: number, labelColor: string | undefined): string => css`
   label: label;
   padding: var(--vis-flow-legend-label-padding);
   background-color: var(--vis-flow-legend-label-background);
@@ -88,7 +88,7 @@ export const label = (labelFontSize: number, labelColor: string): string => css`
   text-align: center;
 `
 
-export const arrow = (arrowColor: string, arrowSymbolYOffset: number): string => css`
+export const arrow = (arrowColor: string | undefined, arrowSymbolYOffset: number): string => css`
   label: arrow;
   font-family: var(--vis-flow-legend-arrow-font-family, ${UNOVIS_ICON_FONT_FAMILY_DEFAULT});
   font-size: 9px;

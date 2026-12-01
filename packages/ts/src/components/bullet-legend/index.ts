@@ -24,7 +24,7 @@ export class BulletLegend {
 
   div: Selection<HTMLElement, unknown, null, undefined>
   element: HTMLElement
-  prevConfig: BulletLegendConfigInterface
+  prevConfig: BulletLegendConfigInterface = this.config
   protected _container: HTMLElement
 
   private _colorAccessor = (d: BulletLegendItemInterface): string => d.color as string
@@ -35,7 +35,7 @@ export class BulletLegend {
     this.div = config?.renderIntoProvidedDomNode ? select(this._container) : select(this._container).append<HTMLElement>('div')
     this.div.classed(s.root, true)
 
-    this.element = this.div.node()
+    this.element = this.div.node()!
 
     this.setConfig(config)
   }
@@ -76,7 +76,7 @@ export class BulletLegend {
       .style('width', function (d: BulletLegendItemInterface) {
         const colors = Array.isArray(d.color) ? d.color : [d.color]
         const numColors = colors.length
-        const baseSize = config.bulletSize ? toPx(config.bulletSize) : (getCSSVariableValueInPixels('var(--vis-legend-bullet-size)', this) || 9)
+        const baseSize = toPx(config.bulletSize) ?? (getCSSVariableValueInPixels('var(--vis-legend-bullet-size)', this) || 9)
         const spacing = config.bulletSpacing
         return `${getBulletsTotalWidth(baseSize, numColors, spacing)}px`
       })

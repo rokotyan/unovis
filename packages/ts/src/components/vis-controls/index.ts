@@ -27,7 +27,7 @@ export class VisControls {
     this.div = select(this._container)
       .append('div')
       .attr('class', s.root)
-    this.element = this.div.node()
+    this.element = this.div.node()!
     this._items = this.div.append('div')
       .attr('class', s.items)
 

@@ -16,7 +16,7 @@ export class RollingPinLegend {
 
   div: Selection<HTMLElement, unknown, null, undefined>
   element: HTMLElement
-  prevConfig: RollingPinLegendConfigInterface
+  prevConfig: RollingPinLegendConfigInterface = this.config
   protected _container: HTMLElement
 
   constructor (element: HTMLElement, config?: RollingPinLegendConfigInterface) {
@@ -25,7 +25,7 @@ export class RollingPinLegend {
     this.div = config?.renderIntoProvidedDomNode ? select(this._container) : select(this._container).append<HTMLElement>('div')
     this.div.classed(s.root, true)
 
-    this.element = this.div.node()
+    this.element = this.div.node()!
 
     this.setConfig(config)
   }
@@ -67,7 +67,7 @@ export class RollingPinLegend {
 
     root.selectAll<HTMLDivElement, unknown>(`.${s.label}`)
       .data([config.leftLabelText, config.rightLabelText])
-      .text(d => d)
+      .text(d => d ?? null)
       .classed(s.leftLabel, (d, i) => i === 0 && typeof d === 'string' && d.length > 0)
       .classed(s.rightLabel, (d, i) => i === 1 && typeof d === 'string' && d.length > 0)
 

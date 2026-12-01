@@ -20,7 +20,7 @@ export class FlowLegend {
   labels: Selection<HTMLDivElement, unknown, null, undefined>
   protected _defaultConfig = FlowLegendDefaultConfig as FlowLegendResolvedConfig
   public config: FlowLegendResolvedConfig = this._defaultConfig
-  prevConfig: FlowLegendConfigInterface
+  prevConfig: FlowLegendConfigInterface = this.config
   protected _container: HTMLElement
 
   constructor (element: HTMLElement, config?: FlowLegendConfigInterface) {
@@ -31,7 +31,7 @@ export class FlowLegend {
       : select(this._container).append<HTMLElement>('div')
     this.div.classed(s.root, true)
 
-    this.element = this.div.node()
+    this.element = this.div.node()!
 
     this.labels = this.div.append('div')
 
@@ -56,7 +56,7 @@ export class FlowLegend {
     if (config.customWidth) this.div.style('width', `${config.customWidth}px`)
 
     // Prepare Data
-    const legendData: FlowLegendItem[] = config.items.reduce((acc, label, i) => {
+    const legendData: FlowLegendItem[] = config.items.reduce<FlowLegendItem[]>((acc, label, i) => {
       acc.push({
         text: label,
         index: i,
