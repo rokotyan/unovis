@@ -14,7 +14,7 @@
   }
 
   // Props
-  export let data: Datum[] = undefined
+  export let data: Datum[] | undefined = undefined
   export let className = ''
   /**
    * CSS class string. Requires `:global` modifier to take effect. _i.e._
@@ -32,8 +32,8 @@
   */
   export { className as class }
 
-  let chart: XYContainer<Datum>
-  const config: XYContainerConfigInterface<Datum> = {
+  let chart: XYContainer<Datum> | undefined
+  const config: XYContainerConfigInterface<Datum> & { components: XYComponentCore<Datum>[] } = {
     components: [],
     crosshair: undefined,
     tooltip: undefined,
@@ -50,7 +50,7 @@
     // due to the order of events when a component is removed update container can be called
     // while a component is being destroyed. This can lead to an error because we trigger an update
     // with a destroyed component.
-    config.components = config.components?.filter((e) => !e.isDestroyed())
+    config.components = config.components.filter((e) => !e.isDestroyed())
 
     // we can't use animation frames in a non-browser environment
     if (typeof requestAnimationFrame === 'undefined') {
@@ -89,7 +89,7 @@
 
   onMount(() => {
     chart = new XYContainer(ref, config, data)
-    return () => chart.destroy()
+    return () => chart?.destroy()
   })
 
   // Child components call this after updating their data or config, so the chart re-renders.
@@ -101,21 +101,23 @@
 
   setContext('component', () => ({
     update: (c: XYComponentCore<Datum>) => {
-      if (config.components?.includes(c)) return
+      if (config.components.indexOf(c) !== -1) return
       config.components = [...config.components, c]
     },
     destroy: () => { config.components = config.components.filter(c => !c.isDestroyed()) },
   }))
   setContext('axis', (e: HTMLElement & { __type__?: 'x' | 'y'}) => ({
     update: (c: Axis<Datum>) => {
-      if (e.__type__ && e.__type__ !== c.config.type && config[`${e.__type__}Axis`] === c) {
+      const axisType = c.config.type
+      if (e.__type__ && e.__type__ !== axisType && config[`${e.__type__}Axis`] === c) {
         config[`${e.__type__}Axis`] = undefined
       }
-      if (config[`${e.__type__}Axis`] === c) return
-      e.__type__ = c.config.type as 'x' | 'y'
-      config[`${e.__type__}Axis`] = c
+      e.__type__ = axisType
+      if (axisType && config[`${axisType}Axis`] !== c) config[`${axisType}Axis`] = c
     },
-    destroy: () => { config[`${e.__type__}Axis`] = undefined },
+    destroy: () => {
+      if (e.__type__) config[`${e.__type__}Axis`] = undefined
+    },
   }))
   setContext('crosshair', () => ({
     update: (c: Crosshair<Datum>) => {

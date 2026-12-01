@@ -7,7 +7,6 @@
     "experimentalDecorators": true,
     "jsx": "preserve",
     "moduleResolution": "bundler",
-    "verbatimModuleSyntax": false,
-    "strictNullChecks": false
+    "verbatimModuleSyntax": false
   }
 }

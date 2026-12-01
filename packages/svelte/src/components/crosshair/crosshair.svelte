@@ -13,17 +13,17 @@
 
   // data and required props
   // eslint-disable-next-line no-undef-init
-  export let data: Datum[] = undefined
+  export let data: Datum[] | undefined = undefined
   export let x: NumericAccessor<Datum>
   export let y: NumericAccessor<Datum> | NumericAccessor<Datum>[]
 
   // config
-  let prevConfig: CrosshairConfigInterface<Datum>
+  let prevConfig: CrosshairConfigInterface<Datum> | undefined
   let config: CrosshairConfigInterface<Datum>
   $: config = { x, y, ...$$restProps }
 
   // component declaration
-  let component: CrosshairCore<Datum>
+  let component: CrosshairCore<Datum> | undefined
   const lifecycle = getContext<Lifecycle>('crosshair')
   // Notifies the container that this component's data or config has changed, so it can re-render
   const dirty = getContext<(() => void) | undefined>('dirty')
@@ -41,8 +41,11 @@
     dirty?.()
   }
 
-  // component accessor
-  export function getComponent (): CrosshairCore<Datum> { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): CrosshairCore<Datum> {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

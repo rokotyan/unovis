@@ -10,6 +10,7 @@
   }
 
   export function components (): Record<string, unknown> {
+    if (!chart) return {}
     return chart.components() as Record<string, unknown>
   }
 </script>

@@ -13,16 +13,16 @@
 
   // data and required props
   // eslint-disable-next-line no-undef-init
-  export let data: Datum[] = undefined
+  export let data: Datum[] | undefined = undefined
   export let style: MapLibreStyleSpecs | string | undefined
 
   // config
-  let prevConfig: LeafletMapConfigInterface<Datum>
+  let prevConfig: LeafletMapConfigInterface<Datum> | undefined
   let config: LeafletMapConfigInterface<Datum>
   $: config = { style, ...$$restProps }
 
   // component declaration
-  let component: LeafletMapCore<Datum>
+  let component: LeafletMapCore<Datum> | undefined
   let ref: HTMLDivElement
 
   onMount(() => {
@@ -35,8 +35,11 @@
     prevConfig = cloneDeep(config)
   }
 
-  // component accessor
-  export function getComponent (): LeafletMapCore<Datum> { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): LeafletMapCore<Datum> {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

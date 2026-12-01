@@ -15,7 +15,7 @@ export function getComponentCode (
   const configType = `${componentName}ConfigInterface${genericsStr}`
   const typeDefs = generics ? generics.map(g => `type ${g.name} = $$Generic${g.extends ? `<${g.extends}>` : ''}`) : []
   const props = requiredProps.map(c => `export let ${c.name}: ${c.type}`)
-  const propDefs = dataType ? [`export let data: ${dataType} = undefined`, ...props] : props
+  const propDefs = dataType ? [`export let data: ${dataType} | undefined = undefined`, ...props] : props
   const componentClass = `${componentName}Core`
   const componentType = [componentClass, genericsStr].join('')
   const constructorArgs = isStandAlone
@@ -39,12 +39,12 @@ export function getComponentCode (
   // data and required props
   // eslint-disable-next-line no-undef-init\n${propDefs.join('\n  ')}\n` : ''}
   // config
-  let prevConfig: ${configType}
+  let prevConfig: ${configType} | undefined
   let config: ${configType}
   $: config = {${requiredProps.map(c => ` ${c.name},`).join(' ')} ...$$restProps }
 
   // component declaration
-  let component: ${componentType}
+  let component: ${componentType} | undefined
   ${isStandAlone ? 'let ref: HTMLDivElement' : `const lifecycle = getContext<Lifecycle>('${elementSuffix}')
   // Notifies the container that this component's data or config has changed, so it can re-render
   const dirty = getContext<(() => void) | undefined>('dirty')`}
@@ -55,8 +55,11 @@ export function getComponentCode (
     prevConfig = cloneDeep(config)${isStandAlone ? '' : '\n    // Refresh the container action when configuration changes\n    component = component\n    dirty?.()'}
   }
 
-  // component accessor
-  export function getComponent (): ${componentClass}${genericsStr} { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): ${componentType} {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

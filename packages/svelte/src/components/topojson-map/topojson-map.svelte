@@ -14,15 +14,15 @@
 
   // data and required props
   // eslint-disable-next-line no-undef-init
-  export let data: {areas?: AreaDatum[]; points?: PointDatum[]; links?: LinkDatum[]} = undefined
+  export let data: {areas?: AreaDatum[]; points?: PointDatum[]; links?: LinkDatum[]} | undefined = undefined
 
   // config
-  let prevConfig: TopoJSONMapConfigInterface<AreaDatum, PointDatum, LinkDatum>
+  let prevConfig: TopoJSONMapConfigInterface<AreaDatum, PointDatum, LinkDatum> | undefined
   let config: TopoJSONMapConfigInterface<AreaDatum, PointDatum, LinkDatum>
   $: config = { ...$$restProps }
 
   // component declaration
-  let component: TopoJSONMapCore<AreaDatum, PointDatum, LinkDatum>
+  let component: TopoJSONMapCore<AreaDatum, PointDatum, LinkDatum> | undefined
   const lifecycle = getContext<Lifecycle>('component')
   // Notifies the container that this component's data or config has changed, so it can re-render
   const dirty = getContext<(() => void) | undefined>('dirty')
@@ -40,8 +40,11 @@
     dirty?.()
   }
 
-  // component accessor
-  export function getComponent (): TopoJSONMapCore<AreaDatum, PointDatum, LinkDatum> { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): TopoJSONMapCore<AreaDatum, PointDatum, LinkDatum> {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

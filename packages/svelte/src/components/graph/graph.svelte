@@ -14,15 +14,15 @@
 
   // data and required props
   // eslint-disable-next-line no-undef-init
-  export let data: { nodes: N[]; links?: L[] } = undefined
+  export let data: { nodes: N[]; links?: L[] } | undefined = undefined
 
   // config
-  let prevConfig: GraphConfigInterface<N, L>
+  let prevConfig: GraphConfigInterface<N, L> | undefined
   let config: GraphConfigInterface<N, L>
   $: config = { ...$$restProps }
 
   // component declaration
-  let component: GraphCore<N, L>
+  let component: GraphCore<N, L> | undefined
   const lifecycle = getContext<Lifecycle>('component')
   // Notifies the container that this component's data or config has changed, so it can re-render
   const dirty = getContext<(() => void) | undefined>('dirty')
@@ -40,8 +40,11 @@
     dirty?.()
   }
 
-  // component accessor
-  export function getComponent (): GraphCore<N, L> { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): GraphCore<N, L> {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

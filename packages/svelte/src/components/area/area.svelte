@@ -13,17 +13,17 @@
 
   // data and required props
   // eslint-disable-next-line no-undef-init
-  export let data: Datum[] = undefined
+  export let data: Datum[] | undefined = undefined
   export let x: NumericAccessor<Datum>
   export let y: NumericAccessor<Datum> | NumericAccessor<Datum>[]
 
   // config
-  let prevConfig: AreaConfigInterface<Datum>
+  let prevConfig: AreaConfigInterface<Datum> | undefined
   let config: AreaConfigInterface<Datum>
   $: config = { x, y, ...$$restProps }
 
   // component declaration
-  let component: AreaCore<Datum>
+  let component: AreaCore<Datum> | undefined
   const lifecycle = getContext<Lifecycle>('component')
   // Notifies the container that this component's data or config has changed, so it can re-render
   const dirty = getContext<(() => void) | undefined>('dirty')
@@ -41,8 +41,11 @@
     dirty?.()
   }
 
-  // component accessor
-  export function getComponent (): AreaCore<Datum> { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): AreaCore<Datum> {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

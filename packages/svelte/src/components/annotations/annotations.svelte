@@ -15,12 +15,12 @@
   export let items: AnnotationItem[] | undefined
 
   // config
-  let prevConfig: AnnotationsConfigInterface
+  let prevConfig: AnnotationsConfigInterface | undefined
   let config: AnnotationsConfigInterface
   $: config = { items, ...$$restProps }
 
   // component declaration
-  let component: AnnotationsCore
+  let component: AnnotationsCore | undefined
   const lifecycle = getContext<Lifecycle>('annotations')
   // Notifies the container that this component's data or config has changed, so it can re-render
   const dirty = getContext<(() => void) | undefined>('dirty')
@@ -37,8 +37,11 @@
     dirty?.()
   }
 
-  // component accessor
-  export function getComponent (): AnnotationsCore { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): AnnotationsCore {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

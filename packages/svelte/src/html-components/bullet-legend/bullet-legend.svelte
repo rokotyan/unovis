@@ -14,12 +14,12 @@
   export let items: BulletLegendItemInterface[]
 
   // config
-  let prevConfig: BulletLegendConfigInterface
+  let prevConfig: BulletLegendConfigInterface | undefined
   let config: BulletLegendConfigInterface
   $: config = { items, ...$$restProps }
 
   // component declaration
-  let component: BulletLegendCore
+  let component: BulletLegendCore | undefined
   let ref: HTMLDivElement
 
   onMount(() => {
@@ -31,8 +31,11 @@
     prevConfig = cloneDeep(config)
   }
 
-  // component accessor
-  export function getComponent (): BulletLegendCore { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): BulletLegendCore {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

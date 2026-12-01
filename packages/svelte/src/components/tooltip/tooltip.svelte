@@ -10,12 +10,12 @@
 
 
   // config
-  let prevConfig: TooltipConfigInterface
+  let prevConfig: TooltipConfigInterface | undefined
   let config: TooltipConfigInterface
   $: config = { ...$$restProps }
 
   // component declaration
-  let component: TooltipCore
+  let component: TooltipCore | undefined
   const lifecycle = getContext<Lifecycle>('tooltip')
   // Notifies the container that this component's data or config has changed, so it can re-render
   const dirty = getContext<(() => void) | undefined>('dirty')
@@ -32,8 +32,11 @@
     dirty?.()
   }
 
-  // component accessor
-  export function getComponent (): TooltipCore { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): TooltipCore {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

@@ -13,16 +13,16 @@
 
   // data and required props
   // eslint-disable-next-line no-undef-init
-  export let data: Datum[] = undefined
+  export let data: Datum[] | undefined = undefined
   export let layers: StringAccessor<Datum>[]
 
   // config
-  let prevConfig: TreemapConfigInterface<Datum>
+  let prevConfig: TreemapConfigInterface<Datum> | undefined
   let config: TreemapConfigInterface<Datum>
   $: config = { layers, ...$$restProps }
 
   // component declaration
-  let component: TreemapCore<Datum>
+  let component: TreemapCore<Datum> | undefined
   const lifecycle = getContext<Lifecycle>('component')
   // Notifies the container that this component's data or config has changed, so it can re-render
   const dirty = getContext<(() => void) | undefined>('dirty')
@@ -40,8 +40,11 @@
     dirty?.()
   }
 
-  // component accessor
-  export function getComponent (): TreemapCore<Datum> { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): TreemapCore<Datum> {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

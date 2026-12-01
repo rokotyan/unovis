@@ -16,12 +16,12 @@
   // Internal variables
   let chart: SingleContainer<Data> | undefined
   let ref: HTMLDivElement
-  let component: ComponentCore<Data>
-  let tooltip: Tooltip
-  let annotations: Annotations
+  let component: ComponentCore<Data> | undefined
+  let tooltip: Tooltip | undefined
+  let annotations: Annotations | undefined
 
   // Props
-  export let data: Data = undefined
+  export let data: Data | undefined = undefined
   export let className = ''
   /**
    * CSS class string. Requires `:global` modifier to take effect. _i.e._
@@ -47,7 +47,7 @@
     chart = new SingleContainer<Data>(ref, config, data)
   }
   function updateChart (forceUpdate = false) {
-    if (forceUpdate) chart?.update(config, null, data)
+    if (forceUpdate) chart?.update(config, undefined, data)
     else if (shouldUpdate) chart?.updateContainer(config)
     shouldUpdate = false
   }

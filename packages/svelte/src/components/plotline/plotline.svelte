@@ -11,12 +11,12 @@
   type Datum = $$Generic
 
   // config
-  let prevConfig: PlotlineConfigInterface<Datum>
+  let prevConfig: PlotlineConfigInterface<Datum> | undefined
   let config: PlotlineConfigInterface<Datum>
   $: config = { ...$$restProps }
 
   // component declaration
-  let component: PlotlineCore<Datum>
+  let component: PlotlineCore<Datum> | undefined
   const lifecycle = getContext<Lifecycle>('component')
   // Notifies the container that this component's data or config has changed, so it can re-render
   const dirty = getContext<(() => void) | undefined>('dirty')
@@ -33,8 +33,11 @@
     dirty?.()
   }
 
-  // component accessor
-  export function getComponent (): PlotlineCore<Datum> { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): PlotlineCore<Datum> {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

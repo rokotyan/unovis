@@ -12,15 +12,15 @@
 
   // data and required props
   // eslint-disable-next-line no-undef-init
-  export let data: Datum[] = undefined
+  export let data: Datum[] | undefined = undefined
 
   // config
-  let prevConfig: BrushConfigInterface<Datum>
+  let prevConfig: BrushConfigInterface<Datum> | undefined
   let config: BrushConfigInterface<Datum>
   $: config = { ...$$restProps }
 
   // component declaration
-  let component: BrushCore<Datum>
+  let component: BrushCore<Datum> | undefined
   const lifecycle = getContext<Lifecycle>('component')
   // Notifies the container that this component's data or config has changed, so it can re-render
   const dirty = getContext<(() => void) | undefined>('dirty')
@@ -38,8 +38,11 @@
     dirty?.()
   }
 
-  // component accessor
-  export function getComponent (): BrushCore<Datum> { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): BrushCore<Datum> {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

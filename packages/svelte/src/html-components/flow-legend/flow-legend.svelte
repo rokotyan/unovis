@@ -9,12 +9,12 @@
 
 
   // config
-  let prevConfig: FlowLegendConfigInterface
+  let prevConfig: FlowLegendConfigInterface | undefined
   let config: FlowLegendConfigInterface
   $: config = { ...$$restProps }
 
   // component declaration
-  let component: FlowLegendCore
+  let component: FlowLegendCore | undefined
   let ref: HTMLDivElement
 
   onMount(() => {
@@ -26,8 +26,11 @@
     prevConfig = cloneDeep(config)
   }
 
-  // component accessor
-  export function getComponent (): FlowLegendCore { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): FlowLegendCore {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

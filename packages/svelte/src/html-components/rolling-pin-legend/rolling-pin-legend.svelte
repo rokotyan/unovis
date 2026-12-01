@@ -14,12 +14,12 @@
   export let rects: RollingPinLegendItem[]
 
   // config
-  let prevConfig: RollingPinLegendConfigInterface
+  let prevConfig: RollingPinLegendConfigInterface | undefined
   let config: RollingPinLegendConfigInterface
   $: config = { rects, ...$$restProps }
 
   // component declaration
-  let component: RollingPinLegendCore
+  let component: RollingPinLegendCore | undefined
   let ref: HTMLDivElement
 
   onMount(() => {
@@ -31,8 +31,11 @@
     prevConfig = cloneDeep(config)
   }
 
-  // component accessor
-  export function getComponent (): RollingPinLegendCore { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): RollingPinLegendCore {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

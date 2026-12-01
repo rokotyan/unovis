@@ -13,16 +13,16 @@
 
   // data and required props
   // eslint-disable-next-line no-undef-init
-  export let data: Datum[] = undefined
+  export let data: Datum[] | undefined = undefined
   export let value: NumericAccessor<Datum>
 
   // config
-  let prevConfig: RadialBarConfigInterface<Datum>
+  let prevConfig: RadialBarConfigInterface<Datum> | undefined
   let config: RadialBarConfigInterface<Datum>
   $: config = { value, ...$$restProps }
 
   // component declaration
-  let component: RadialBarCore<Datum>
+  let component: RadialBarCore<Datum> | undefined
   const lifecycle = getContext<Lifecycle>('component')
   // Notifies the container that this component's data or config has changed, so it can re-render
   const dirty = getContext<(() => void) | undefined>('dirty')
@@ -40,8 +40,11 @@
     dirty?.()
   }
 
-  // component accessor
-  export function getComponent (): RadialBarCore<Datum> { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): RadialBarCore<Datum> {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 

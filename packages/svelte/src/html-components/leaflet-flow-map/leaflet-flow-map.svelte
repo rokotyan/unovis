@@ -14,16 +14,16 @@
 
   // data and required props
   // eslint-disable-next-line no-undef-init
-  export let data: { points: PointDatum[]; flows?: FlowDatum[] } = undefined
+  export let data: { points: PointDatum[]; flows?: FlowDatum[] } | undefined = undefined
   export let style: MapLibreStyleSpecs | string | undefined
 
   // config
-  let prevConfig: LeafletFlowMapConfigInterface<PointDatum, FlowDatum>
+  let prevConfig: LeafletFlowMapConfigInterface<PointDatum, FlowDatum> | undefined
   let config: LeafletFlowMapConfigInterface<PointDatum, FlowDatum>
   $: config = { style, ...$$restProps }
 
   // component declaration
-  let component: LeafletFlowMapCore<PointDatum, FlowDatum>
+  let component: LeafletFlowMapCore<PointDatum, FlowDatum> | undefined
   let ref: HTMLDivElement
 
   onMount(() => {
@@ -36,8 +36,11 @@
     prevConfig = cloneDeep(config)
   }
 
-  // component accessor
-  export function getComponent (): LeafletFlowMapCore<PointDatum, FlowDatum> { return component }
+  /** Returns the component after it has mounted. */
+  export function getComponent (): LeafletFlowMapCore<PointDatum, FlowDatum> {
+    if (!component) throw new Error('The Unovis component has not mounted yet')
+    return component
+  }
 
 </script>
 
