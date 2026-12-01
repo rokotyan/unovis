@@ -75,7 +75,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
             duration={props.duration}
           />
           <VisAxis type='x'/>
-          <VisCrosshair template={(d: Datum) => `x: ${d.x}`} />
+          <VisCrosshair template={(d: Datum | undefined) => d ? `x: ${d.x}` : ''} />
         </VisXYContainer>
       </div>
       <div style={blockStyle}>
@@ -98,7 +98,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
             duration={props.duration}
           />
           <VisAxis type='x'/>
-          <VisCrosshair template={(d: Datum) => `x: ${d.x}`} />
+          <VisCrosshair template={(d: Datum | undefined) => d ? `x: ${d.x}` : ''} />
         </VisXYContainer>
       </div>
     </div>

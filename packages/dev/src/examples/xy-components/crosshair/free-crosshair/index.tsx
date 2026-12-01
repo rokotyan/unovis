@@ -17,13 +17,14 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
   ]
 
   // Custom getCircles function that interpolates values between data points
-  const getCircles = (x: number | Date, dataArray: XYDataRecord[], yScale: ContinuousScale, leftNearestDatumIndex: number): CrosshairCircle[] => {
+  const getCircles = (x: number | Date, dataArray: XYDataRecord[], yScale: ContinuousScale, leftNearestDatumIndex?: number): CrosshairCircle[] => {
     // Convert Date to number if needed
     const xValue = x instanceof Date ? x.getTime() : x
 
     if (!dataArray.length || !yScale || xValue > dataArray[dataArray.length - 1].x || xValue < dataArray[0].x) return []
 
     // Use leftNearestDatumIndex to get the left point
+    if (leftNearestDatumIndex === undefined) return []
     const leftIndex = leftNearestDatumIndex
     const rightIndex = Math.min(leftIndex + 1, dataArray.length - 1)
 
@@ -66,7 +67,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
 
   // Custom template function that shows interpolated values
   // eslint-disable-next-line padded-blocks
-  const template = (d: XYDataRecord | undefined, xVal: number | Date, data: XYDataRecord[], leftNearestDatumIndex: number): string => {
+  const template = (d: XYDataRecord | undefined, xVal: number | Date, data: XYDataRecord[], leftNearestDatumIndex?: number): string => {
     // eslint-disable-next-line no-console
     console.log('X Value:', (+xVal).toFixed(1), 'Left Index:', leftNearestDatumIndex)
 
@@ -76,6 +77,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
     if (!data || !data.length || xValue > data[data.length - 1].x || xValue < data[0].x) return ''
 
     // Use leftNearestDatumIndex to get the left point
+    if (leftNearestDatumIndex === undefined) return ''
     const leftIndex = leftNearestDatumIndex
     const rightIndex = Math.min(leftIndex + 1, data.length - 1)
 

@@ -26,7 +26,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
           <VisArea x={d => d.x} y={accessors} duration={props.duration}/>
           <VisAxis type='x' duration={props.duration}/>
           <VisAxis type='y' duration={props.duration}/>
-          <VisCrosshair template={(d: XYDataRecord) => `${d.x}`} />
+          <VisCrosshair template={(d: XYDataRecord | undefined) => d ? `${d.x}` : ''} />
           <VisTooltip ref={tooltipRef} container={document.body}/>
         </VisXYContainer>
       </div>
@@ -42,7 +42,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
           <VisAxis type='x' duration={props.duration}/>
           <VisAxis type='y' duration={props.duration}/>
           <VisCrosshair
-            template={(d: XYDataRecord) => `${d.x}`}
+            template={(d: XYDataRecord | undefined) => d ? `${d.x}` : ''}
             hideWhenFarFromPointer={false}
           />
           <VisTooltip ref={tooltipRef} container={document.body}/>

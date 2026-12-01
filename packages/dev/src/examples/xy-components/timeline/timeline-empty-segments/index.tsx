@@ -39,7 +39,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         lineCap={lineCap}
       />
       <VisAxis type='x' numTicks={3} tickFormat={(x: number) => new Date(x).toDateString()} duration={props.duration}/>
-      <VisCrosshair template={(d: TimeDataRecord) => `${Intl.DateTimeFormat().format(d.timestamp)}: ${Math.round(d.length / Math.pow(10, 7))}m`}/>
+      <VisCrosshair template={(d: TimeDataRecord | undefined) => d ? `${Intl.DateTimeFormat().format(d.timestamp)}: ${Math.round(d.length / Math.pow(10, 7))}m` : ''}/>
       <VisTooltip/>
     </VisXYContainer>
   </>

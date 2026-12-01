@@ -84,8 +84,8 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         <VisAxis {...yAxisProps} label='Area' />
         <VisCrosshair
           color={lineColors}
-          template={(d: TimeSeriesDataRecord) =>
-            `<span style="color: grey; font-size: 12px;">${new Date(d.time).toLocaleTimeString()}</span>`}
+          template={(d: TimeSeriesDataRecord | undefined) =>
+            d ? `<span style="color: grey; font-size: 12px;">${new Date(d.time).toLocaleTimeString()}</span>` : ''}
         />
         <VisTooltip ref={tooltipRef}/>
       </VisXYContainer>

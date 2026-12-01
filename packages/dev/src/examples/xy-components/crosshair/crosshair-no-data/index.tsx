@@ -23,7 +23,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         <VisArea data={generateXYDataRecords(50)} x={d => d.x} y={accessors} duration={props.duration}/>
         <VisAxis type='x' duration={props.duration}/>
         <VisAxis type='y' duration={props.duration}/>
-        <VisCrosshair x={d => d.x} yStacked={accessors} template={(d: XYDataRecord) => `${d?.x || 'no data'}`} />
+        <VisCrosshair x={d => d.x} yStacked={accessors} template={(d: XYDataRecord | undefined) => `${d?.x || 'no data'}`} />
         <VisTooltip ref={tooltipRef} container={document.body}/>
       </VisXYContainer>
 
@@ -34,7 +34,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         <VisArea x={d => d.x} y={accessors} duration={props.duration}/>
         <VisAxis type='x' duration={props.duration}/>
         <VisAxis type='y' duration={props.duration}/>
-        <VisCrosshair template={(d: XYDataRecord) => `${d?.x || 'no data'}`} />
+        <VisCrosshair template={(d: XYDataRecord | undefined) => `${d?.x || 'no data'}`} />
         <VisTooltip ref={tooltipRef} container={document.body}/>
       </VisXYContainer>
     </>

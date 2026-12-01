@@ -77,7 +77,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
               y={getY(i)}
             />
             {showScatter && <VisScatter excludeFromDomainCalculation size={2} x={x} y={d => getY(i)(d) ?? undefined}/>}
-            <VisCrosshair template={(d: Datum) => `${d.x}, ${getY(i)(d)}`} color='var(--vis-color0)' strokeWidth='1px'/>
+            <VisCrosshair template={(d: Datum | undefined) => d ? `${d.x}, ${getY(i)(d)}` : ''} color='var(--vis-color0)' strokeWidth='1px'/>
             <VisTooltip/>
             <VisAxis type='x'/>
             <VisAxis type='y' domainLine={false}/>

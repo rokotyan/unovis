@@ -22,8 +22,8 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
       <VisAxis type='x' numTicks={7} duration={props.duration}/>
       <VisAxis type='y' duration={props.duration}/>
       <VisCrosshair
-        template={(d: BoxplotDataRecord) =>
-          `median: ${d.median.toFixed(1)}<br/>q1–q3: ${d.quartiles[0].toFixed(1)}–${d.quartiles[1].toFixed(1)}<br/>min–max: ${d.whiskers[0].toFixed(1)}–${d.whiskers[1].toFixed(1)}`
+        template={(d: BoxplotDataRecord | undefined) =>
+          d ? `median: ${d.median.toFixed(1)}<br/>q1–q3: ${d.quartiles[0].toFixed(1)}–${d.quartiles[1].toFixed(1)}<br/>min–max: ${d.whiskers[0].toFixed(1)}–${d.whiskers[1].toFixed(1)}` : ''
         }
       />
       <VisTooltip ref={tooltipRef} />

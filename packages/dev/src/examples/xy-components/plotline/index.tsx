@@ -157,7 +157,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
           <VisAxis type='y' tickFormat={(y: number) => `${y}`} duration={props.duration}/>
           <VisPlotline {...config}/>
 
-          <VisCrosshair template={(d: XYDataRecord) => `${d.x}`} />
+          <VisCrosshair template={(d: XYDataRecord | undefined) => d ? `${d.x}` : ''} />
           <VisTooltip ref={tooltipRef} />
         </VisXYContainer>
       </div>

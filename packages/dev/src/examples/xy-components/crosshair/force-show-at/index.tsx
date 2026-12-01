@@ -45,7 +45,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         <VisAxis type='x' duration={props.duration}/>
         <VisAxis type='y' duration={props.duration}/>
         <VisCrosshair
-          template={(d: XYDataRecord) => `Forced at: ${forcePosition}<br/>Data: ${d.x}`}
+          template={(d: XYDataRecord | undefined) => d ? `Forced at: ${forcePosition}<br/>Data: ${d.x}` : ''}
           forceShowAt={forcePosition}
         />
         <VisTooltip ref={tooltipRef} container={document.body}/>

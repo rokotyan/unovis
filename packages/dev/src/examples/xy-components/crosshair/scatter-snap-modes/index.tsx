@@ -29,8 +29,8 @@ function generateScatterData (seed = 42): ScatterRecord[] {
   })
 }
 
-const tooltipTemplate = (d: ScatterRecord): string =>
-  `x: ${d.x.toFixed(1)}, y: ${d.y.toFixed(1)}`
+const tooltipTemplate = (d: ScatterRecord | undefined): string =>
+  d ? `x: ${d.x.toFixed(1)}, y: ${d.y.toFixed(1)}` : ''
 
 const chartStyle = {
   flex: '1 1 360px',

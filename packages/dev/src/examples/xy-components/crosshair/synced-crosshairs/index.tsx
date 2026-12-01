@@ -28,7 +28,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         <VisAxis type='x'/>
         <VisAxis type='y'/>
         <VisCrosshair
-          template={(d: XYDataRecord) => `Forced at: ${forcePosition}<br/>Data: ${d.x}`}
+          template={(d: XYDataRecord | undefined) => d ? `Forced at: ${forcePosition}<br/>Data: ${d.x}` : ''}
           forceShowAt={forcePosition}
           onCrosshairMove={(x, datum, datumIndex) => {
             setForcePosition(x)
@@ -44,7 +44,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         <VisAxis type='x'/>
         <VisAxis type='y'/>
         <VisCrosshair
-          template={(d: XYDataRecord) => `Forced at: ${forcePosition}<br/>Data: ${d.x}`}
+          template={(d: XYDataRecord | undefined) => d ? `Forced at: ${forcePosition}<br/>Data: ${d.x}` : ''}
           forceShowAt={forcePosition}
           onCrosshairMove={(x) => {
             setForcePosition(x)

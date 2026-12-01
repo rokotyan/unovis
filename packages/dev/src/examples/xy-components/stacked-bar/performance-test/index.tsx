@@ -66,7 +66,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         <VisStackedBar x={d => d.x} y={accessors} duration={props.duration} events={events}/>
         <VisAxis type='x' numTicks={10} duration={props.duration}/>
         <VisAxis type='y' duration={props.duration}/>
-        <VisCrosshair template={(d: SparseDataRecord) => `x: ${d.x}`}/>
+        <VisCrosshair template={(d: SparseDataRecord | undefined) => d ? `x: ${d.x}` : ''}/>
         <VisTooltip/>
       </VisXYContainer>
     </>

@@ -48,11 +48,11 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
     setLegendItems(newItems)
   }, [legendItems])
 
-  const tooltipTemplate = useCallback((d: Datum): string => legendItems.map(item => `
+  const tooltipTemplate = useCallback((d: Datum | undefined): string => d ? legendItems.map(item => `
     <div style="font-size:12px;${item.inactive ? 'text-decoration:line-through;opacity:0.7;color:#ccc">' : '">'}
       <span style="color:${item.color};font-weight:${item.inactive ? '400' : '800'};">${item.name}</span>: ${d[item.name] ?? '-'}
     </div>`
-  ).join(''), [legendItems])
+  ).join('') : '', [legendItems])
 
   return (
     <div style={{ margin: 50 }}>

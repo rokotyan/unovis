@@ -32,7 +32,8 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
     (d: SparseDataRecord) => d.y2,
   ]
 
-  const template = (d: SparseDataRecord, x: number | Date): string => {
+  const template = (d: SparseDataRecord | undefined, x: number | Date): string => {
+    if (!d) return ''
     const rows = accessors.map((accessor, i) => {
       const v = accessor(d)
       return `<div>y${i || ''}: ${v == null ? '—' : v.toFixed(2)}</div>`

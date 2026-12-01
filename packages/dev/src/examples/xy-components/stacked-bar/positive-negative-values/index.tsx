@@ -20,7 +20,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
       <VisStackedBar x={d => d.x} y={accessors} duration={props.duration}/>
       <VisAxis type='x' numTicks={3} tickFormat={(x: number) => `${x}ms`} duration={props.duration}/>
       <VisAxis type='y' tickFormat={(y: number) => `${y}bps`} duration={props.duration}/>
-      <VisCrosshair template={(d: XYDataRecord) => `${d.x}`} />
+      <VisCrosshair template={(d: XYDataRecord | undefined) => d ? `${d.x}` : ''} />
       <VisTooltip ref={tooltipRef} />
     </VisXYContainer>
   )

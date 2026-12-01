@@ -60,17 +60,17 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
           <VisLine x={d => d.x} y={accessorsLeftBlockCharts} colorKeys={leftBlockChartKeys}/>
           <VisGroupedBar x={d => d.x} y={accessorsLeftBlockCharts} colorKeys={leftBlockChartKeys} barPadding={0.3}/>
           <VisAxis type='x'/>
-          <VisCrosshair template={(d: Datum) => `x: ${d.x}`} />
+          <VisCrosshair template={(d: Datum | undefined) => d ? `x: ${d.x}` : ''} />
         </VisXYContainer>
         <VisXYContainer<Datum> data={data.slice(0, 10)} colorFunction={leftBlockColorScale}>
           <VisGroupedBar x={d => d.x} y={accessorsLeftBlockCharts} colorKeys={leftBlockChartKeys} barPadding={0.1}/>
           <VisAxis type='x'/>
-          <VisCrosshair template={(d: Datum) => `x: ${d.x}`} />
+          <VisCrosshair template={(d: Datum | undefined) => d ? `x: ${d.x}` : ''} />
         </VisXYContainer>
         <VisXYContainer<Datum> data={data} colorFunction={leftBlockColorScale}>
           <VisArea x={d => d.x} y={accessorsLeftBlockCharts} colorKeys={leftBlockChartKeys}/>
           <VisAxis type='x'/>
-          <VisCrosshair template={(d: Datum) => `x: ${d.x}`} />
+          <VisCrosshair template={(d: Datum | undefined) => d ? `x: ${d.x}` : ''} />
         </VisXYContainer>
       </div>
       <div style={blockStyle}>
@@ -82,12 +82,12 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         <VisXYContainer<Datum> data={data} colorFunction={rightBlockColorFunction}>
           <VisStackedBar x={d => d.x} y={accessorsRightBlockCharts} colorKeys={rightBlockChartKeys} barPadding={0.05}/>
           <VisAxis type='x' />
-          <VisCrosshair template={(d: Datum) => `x: ${d.x}`} />
+          <VisCrosshair template={(d: Datum | undefined) => d ? `x: ${d.x}` : ''} />
         </VisXYContainer>
         <VisXYContainer<Datum> data={data.slice(0, 15)} colorFunction={rightBlockColorFunction}>
           <VisScatter x={d => d.x} y={accessorsRightBlockCharts} colorKeys={rightBlockChartKeys}/>
           <VisAxis type='x' />
-          <VisCrosshair template={(d: Datum) => `x: ${d.x}`} />
+          <VisCrosshair template={(d: Datum | undefined) => d ? `x: ${d.x}` : ''} />
         </VisXYContainer>
       </div>
     </div>

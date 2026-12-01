@@ -115,7 +115,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
           <VisAxis type='x' duration={props.duration}/>
           <VisAxis type='y' duration={props.duration}/>
           <VisCrosshair
-            template={(d: XYDataRecord) => `x: ${d.x}, y: ${d.y.toFixed(2)}`}
+            template={(d: XYDataRecord | undefined) => d ? `x: ${d.x}, y: ${d.y.toFixed(2)}` : ''}
             onCrosshairMove={(x?: number | Date) => setCrosshairX(x as number)}
             followTouchMove={followTouchMove}
           />
@@ -129,7 +129,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
           <VisStackedBar x={(d: XYDataRecord) => d.x} y={[(d: XYDataRecord) => d.y, (d: XYDataRecord) => d.y1]} duration={props.duration} events={barEvents}/>
           <VisAxis type='x' duration={props.duration}/>
           <VisAxis type='y' duration={props.duration}/>
-          <VisCrosshair template={(d: XYDataRecord) => `Crosshair x: ${d.x}`} followTouchMove={followTouchMove}/>
+          <VisCrosshair template={(d: XYDataRecord | undefined) => d ? `Crosshair x: ${d.x}` : ''} followTouchMove={followTouchMove}/>
           <VisTooltip hideDelay={300} followTouchMove={tooltipFollowTouchMove} triggers={{ [StackedBar.selectors.bar]: (d: { datum: XYDataRecord }) => `Bar ${d.datum.x}: ${d.datum.y.toFixed(2)}` }}/>
         </VisXYContainer>
       </div>

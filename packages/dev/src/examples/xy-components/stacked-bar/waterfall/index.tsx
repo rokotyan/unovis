@@ -85,7 +85,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
           the default palette and doesn't match the bar it's sitting on */}
       <VisCrosshair
         color={stepColor}
-        template={(d: WaterfallDatum) => `${d.label}: ${!d.isTotal && d.value >= 0 ? '+' : ''}$${d.value}k`}
+        template={(d: WaterfallDatum | undefined) => d ? `${d.label}: ${!d.isTotal && d.value >= 0 ? '+' : ''}$${d.value}k` : ''}
       />
       <VisTooltip ref={tooltipRef} />
     </VisXYContainer>
