@@ -69,7 +69,8 @@
     "build:package-json": "node ../shared/scripts/build-package-json.js",
     "license:check": "pnpm license-report --config=../../lic-report-config.json > licences.md",
     "test": "vitest run",
-    "typecheck:strict": "tsc -p tsconfig.strict.json",
+    "typecheck:strict": "tsc --noEmit",
+    "typecheck:declarations": "tsc --strict --noEmit --skipLibCheck false --module ESNext --moduleResolution Bundler --target ES2020 scripts/check-strict-declarations.mts",
     "test:watch": "vitest",
     "size": "node size-check.ts"
   },

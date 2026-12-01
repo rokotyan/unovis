@@ -8,14 +8,7 @@
     "paths": {
       "@/*": ["./src/*"]
     },
-    "noImplicitAny": true,
-    "alwaysStrict": true,
-    // To be enabled:
-    // "strictNullChecks": true,
-    // "strictPropertyInitialization": true,
-    "strictFunctionTypes": true,
-    "noImplicitThis": true,
-    "strictBindCallApply": true
+    "strict": true
   },
   "include": [
     "src",

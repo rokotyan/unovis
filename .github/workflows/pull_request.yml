@@ -12,7 +12,9 @@ jobs:
         node-version-file: '.nvmrc'
     - uses: pnpm/action-setup@v4
     - run: pnpm install --frozen-lockfile
+    - run: pnpm --filter @unovis/ts typecheck:strict
     - run: pnpm run build && pnpm run build:dev
+    - run: pnpm --filter @unovis/ts typecheck:declarations
     # Fail when a typical chart's gzip size grows; see packages/ts/size-check.ts
     - run: pnpm run size:ts
 
