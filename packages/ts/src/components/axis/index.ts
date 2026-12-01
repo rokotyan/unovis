@@ -60,8 +60,7 @@ export class Axis<Datum> extends XYComponentCore<Datum, AxisConfigInterface<Datu
   private gridGroup: TopLevelSelection<SVGGElement>
 
   private _axisRawBBox: DOMRect | undefined
-  private _axisSizeBBox!: SVGRect
-  private _requiredMargin!: Spacing
+  private _requiredMargin: Spacing = {}
   private _preRenderCacheKey: unknown[] | undefined
   private _defaultNumTicks = 3
   private _collideTickLabelsAnimFrameId: ReturnType<typeof requestAnimationFrame> = 0
@@ -115,8 +114,8 @@ export class Axis<Datum> extends XYComponentCore<Datum, AxisConfigInterface<Datu
 
     // Render label and store total axis size and required margins
     this._renderAxisLabel(axisRenderHelperGroup)
-    this._axisSizeBBox = this._getAxisSize(axisRenderHelperGroup)
-    this._requiredMargin = this._getRequiredMargin(this._axisSizeBBox)
+    const axisSize = this._getAxisSize(axisRenderHelperGroup)
+    this._requiredMargin = this._getRequiredMargin(axisSize)
 
     axisRenderHelperGroup.remove()
     this._preRenderCacheKey = cacheKey
@@ -132,15 +131,15 @@ export class Axis<Datum> extends XYComponentCore<Datum, AxisConfigInterface<Datu
     return bBox
   }
 
-  private _getRequiredMargin (axisSize = this._axisSizeBBox): Spacing {
+  private _getRequiredMargin (axisSize: SVGRect): Spacing {
     const { config: { type, position } } = this
 
     switch (type) {
       case AxisType.X: {
         const tolerancePx = 1
-        const xEnd = this._axisSizeBBox.x + this._axisSizeBBox.width
+        const xEnd = axisSize.x + axisSize.width
 
-        const left = this._axisSizeBBox.x < 0 ? Math.abs(this._axisSizeBBox.x) : 0
+        const left = axisSize.x < 0 ? Math.abs(axisSize.x) : 0
         const right = (xEnd - this._width) > tolerancePx ? xEnd - this._width : 0
 
         switch (position) {
@@ -166,21 +165,12 @@ export class Axis<Datum> extends XYComponentCore<Datum, AxisConfigInterface<Datu
   }
 
   /** Calculates axis transform:translate offset based on passed container margins */
-  getOffset (containerMargin: Required<Spacing>): {left: number; top: number} {
+  getOffset (containerMargin: Spacing): {left: number; top: number} {
     const { config: { type, position } } = this
+    const { top = 0, left = 0 } = containerMargin
 
-    switch (type) {
-      case AxisType.X:
-        switch (position) {
-          case Position.Top: return { top: containerMargin.top, left: containerMargin.left }
-          case Position.Bottom: default: return { top: containerMargin.top + this._height, left: containerMargin.left }
-        }
-      case AxisType.Y:
-        switch (position) {
-          case Position.Right: return { top: containerMargin.top, left: containerMargin.left + this._width }
-          case Position.Left: default: return { top: containerMargin.top, left: containerMargin.left }
-        }
-    }
+    if (type === AxisType.X) return { top: position === Position.Top ? top : top + this._height, left }
+    return { top, left: position === Position.Right ? left + this._width : left }
   }
 
   public _render (duration = this.config.duration, selection: Selection<SVGGElement, unknown, BaseType, unknown> = this.axisGroup): void {
@@ -217,20 +207,9 @@ export class Axis<Datum> extends XYComponentCore<Datum, AxisConfigInterface<Datu
   }
 
   private _getAxisGen (): D3Axis<NumberValue | Date> {
-    const { config } = this
-
-    switch (config.type) {
-      case AxisType.X:
-        switch (config.position) {
-          case Position.Top: return axisTop(this.xScale)
-          case Position.Bottom: default: return axisBottom(this.xScale)
-        }
-      case AxisType.Y:
-        switch (config.position) {
-          case Position.Right: return axisRight(this.yScale)
-          case Position.Left: default: return axisLeft(this.yScale)
-        }
-    }
+    const { type, position } = this.config
+    if (type === AxisType.X) return position === Position.Top ? axisTop(this.xScale) : axisBottom(this.xScale)
+    return position === Position.Right ? axisRight(this.yScale) : axisLeft(this.yScale)
   }
 
   private _buildAxis (): D3Axis<NumberValue | Date> {

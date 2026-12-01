@@ -338,11 +338,12 @@ export class Sankey<
     // If zoomScale is controlled by config, do nothing
     if (this.config.zoomScale !== undefined) return
     const [hCurrent, vCurrent] = this._zoomScale
-    const zoomScaleChange: [number, number] = [Number(horizontalScale) / hCurrent, Number(verticalScale) / vCurrent]
 
     const [extMin, extMax] = this.config.zoomExtent
-    if (isNumber(horizontalScale)) this._zoomScale[0] = Math.min(extMax, Math.max(extMin, horizontalScale))
-    if (isNumber(verticalScale)) this._zoomScale[1] = Math.min(extMax, Math.max(extMin, verticalScale))
+    if (isFiniteNumber(horizontalScale)) this._zoomScale[0] = Math.min(extMax, Math.max(extMin, horizontalScale))
+    if (isFiniteNumber(verticalScale)) this._zoomScale[1] = Math.min(extMax, Math.max(extMin, verticalScale))
+
+    const zoomScaleChange: [number, number] = [this._zoomScale[0] / hCurrent, this._zoomScale[1] / vCurrent]
 
     // Sync D3's zoom transform to match our scale
     // Use the geometric mean as a reasonable approximation for D3's single scale
@@ -357,8 +358,8 @@ export class Sankey<
       const cx = this.getWidth() / 2
       const cy = this.getHeight() / 2
 
-      this._pan[0] = cx - (cx - this._pan[0]) * (this._zoomScale[0] / hCurrent)
-      this._pan[1] = cy - (cy - this._pan[1]) * (this._zoomScale[1] / vCurrent)
+      this._pan[0] = cx - (cx - this._pan[0]) * zoomScaleChange[0]
+      this._pan[1] = cy - (cy - this._pan[1]) * zoomScaleChange[1]
     }
 
     // Constrain pan
@@ -486,12 +487,12 @@ export class Sankey<
 
     // For d3-sankey each link must be an object with the `value` property
     links.forEach((link, i) => {
-      link.value = getNumber(link, d => getNumber(d, config.linkValue, i))
+      link.value = getNumber(link, config.linkValue, i) ?? 0
     })
 
     // Populating node.fixedValue for d3-sankey
     nodes.forEach((node, i) => {
-      node.fixedValue = getNumber(node, config.nodeFixedValue, i)
+      node.fixedValue = getNumber(node, config.nodeFixedValue, i) ?? undefined
     })
   }
 
