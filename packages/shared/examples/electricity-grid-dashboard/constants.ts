@@ -38,10 +38,10 @@ export const dayLabel = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 }).format
 export const hourLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: '2-digit', timeZone: 'UTC' }).format
-export const generationTooltip = (d: DataRecord): string =>
-  `<div class="electricity-grid-tooltip"><b>${hourLabel(d.time)} UTC</b>${fuelKeys.map((key, i) => `<div>${fuelNames[i]}: ${d[key] ?? 'unavailable'} GW</div>`).join('')}</div>`
-export const demandTooltip = (d: DataRecord): string =>
-  `<div class="electricity-grid-tooltip"><b>${hourLabel(d.time)} UTC</b><div>Actual: ${d.demand ?? 'unavailable'} GW</div><div>Forecast: ${d.forecast ?? 'unavailable'} GW</div></div>`
+export const generationTooltip = (d: DataRecord | undefined): string =>
+  d ? `<div class="electricity-grid-tooltip"><b>${hourLabel(d.time)} UTC</b>${fuelKeys.map((key, i) => `<div>${fuelNames[i]}: ${d[key] ?? 'unavailable'} GW</div>`).join('')}</div>` : ''
+export const demandTooltip = (d: DataRecord | undefined): string =>
+  d ? `<div class="electricity-grid-tooltip"><b>${hourLabel(d.time)} UTC</b><div>Actual: ${d.demand ?? 'unavailable'} GW</div><div>Forecast: ${d.forecast ?? 'unavailable'} GW</div></div>` : ''
 export function getView (
   state: ExampleState,
   update: UpdateState

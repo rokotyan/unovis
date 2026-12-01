@@ -14,7 +14,8 @@ export default function CrosshairStackedBar (): JSX.Element {
     {f.label}
   </>), [])
 
-  const tooltipTemplate = useCallback((d: DataRecord): string => {
+  const tooltipTemplate = useCallback((d: DataRecord | undefined): string => {
+    if (!d) return ''
     const numberFormat = Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',

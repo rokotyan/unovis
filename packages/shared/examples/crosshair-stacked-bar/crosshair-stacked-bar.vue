@@ -11,7 +11,8 @@ function getIcon(f: FormatConfig): string {
   return `<span class="bi bi-${f.icon}" style="color:${f.color}; margin:0 4px"></span>${f.label}\t`
 }
 
-function tooltipTemplate(d: DataRecord): string {
+function tooltipTemplate(d: DataRecord | undefined): string {
+  if (!d) return ''
   const numberFormat = Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',

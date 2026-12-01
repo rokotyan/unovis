@@ -27,8 +27,8 @@ const line = new Line<DataRecord>({
 // Create crosshair component
 const crosshair = new Crosshair<DataRecord>({
   color: ['var(--vis-color0)', 'var(--vis-color1)'],
-  template: (d: DataRecord) =>
-    `Year: ${d.year} <br/> India: ${d.in ? `${Math.round(d.in || 0)}kWh` : 'NA'}<br/> Brazil: ${d.br ? `${Math.round(d.br || 0)}kWh` : 'NA'}`,
+  template: (d: DataRecord | undefined) =>
+    d ? `Year: ${d.year} <br/> India: ${d.in ? `${Math.round(d.in || 0)}kWh` : 'NA'}<br/> Brazil: ${d.br ? `${Math.round(d.br || 0)}kWh` : 'NA'}` : '',
 })
 
 // Create scatter components

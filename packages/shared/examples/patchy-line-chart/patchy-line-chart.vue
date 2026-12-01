@@ -54,6 +54,7 @@ import { ref, computed } from 'vue'
 import { VisXYContainer, VisLine, VisAxis, VisCrosshair, VisScatter, VisTooltip } from '@unovis/vue'
 import { CurveType } from '@unovis/ts'
 import { countries, data } from './data'
+import type { DataRecord } from './data'
 
 const fallbacks = [null, undefined, 0, 2000]
 const fallbackValue = ref(fallbacks[0])
@@ -65,8 +66,8 @@ const xCallback = (d) => d.year
 const getY = (c) => (d) => d[c.id]
 const countriesYMemo = computed(() => countries.map(getY))
 
-const crosshairTemplate = (d) =>
-  `Year: ${d.year} <br/> India: ${d.in ? `${Math.round(d.in || 0)}kWh` : 'NA'}<br/> Brazil: ${d.br ? `${Math.round(d.br || 0)}kWh` : 'NA'}`
+const crosshairTemplate = (d: DataRecord | undefined): string =>
+  d ? `Year: ${d.year} <br/> India: ${d.in ? `${Math.round(d.in || 0)}kWh` : 'NA'}<br/> Brazil: ${d.br ? `${Math.round(d.br || 0)}kWh` : 'NA'}` : ''
 
 const yAxisTickFormat = (d) => `${d}${d ? 'kWh' : ''}`
 </script>

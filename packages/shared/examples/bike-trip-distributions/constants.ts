@@ -31,8 +31,8 @@ export const histogramTooltipTriggers = {
   [GroupedBar.selectors.bar]: (d: HistogramRecord): string =>
     `<b>${d.minute}–${d.minute + 1} minutes</b><br/>${d.count.toLocaleString('en-US')} rides · ${(100 * d.share).toFixed(2)}%`,
 }
-export const cumulativeTooltip = (d: CumulativeRecord): string =>
-  `<b>Under ${d.edge} minutes</b><br/>${(100 * d.cumulative).toFixed(1)}% of all positive-duration rides`
+export const cumulativeTooltip = (d: CumulativeRecord | undefined): string =>
+  d ? `<b>Under ${d.edge} minutes</b><br/>${(100 * d.cumulative).toFixed(1)}% of all positive-duration rides` : ''
 export function getView (state: ExampleState): {
   histogram: HistogramRecord[];
   cumulative: CumulativeRecord[];

@@ -18,7 +18,8 @@ const bar = new StackedBar<DataRecord>({
 })
 
 const crosshair = new Crosshair({
-  template: (d: DataRecord): string => {
+  template: (d: DataRecord | undefined): string => {
+    if (!d) return ''
     const numberFormat = Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',

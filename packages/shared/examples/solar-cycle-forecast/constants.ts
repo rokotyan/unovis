@@ -20,8 +20,8 @@ export const bandBaseline = (d: DataRecord): number => d.low ?? 0
 export const bandHeight = (d: DataRecord): number => (d.high == null || d.low == null ? 0 : d.high - d.low)
 export const yearLabel = (value: number | Date): string => String(new Date(+value).getUTCFullYear())
 export const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format
-export const crosshairTemplate = (d: DataRecord): string =>
-  `<b>${dateLabel(d.time)}</b><br/>Observed: ${d.observed ?? 'unavailable'}<br/>Forecast: ${d.predicted ?? 'unavailable'}`
+export const crosshairTemplate = (d: DataRecord | undefined): string =>
+  d ? `<b>${dateLabel(d.time)}</b><br/>Observed: ${d.observed ?? 'unavailable'}<br/>Forecast: ${d.predicted ?? 'unavailable'}` : ''
 export function getView (
   state: ExampleState,
   update: UpdateState

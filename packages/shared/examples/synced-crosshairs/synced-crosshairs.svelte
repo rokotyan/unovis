@@ -6,8 +6,8 @@
 
   let forcePosition: number | undefined = 75
 
-  $: template = (d: XYDataRecord): string =>
-    `Forced at: ${forcePosition}<br/>Data: ${d.x}`
+  $: template = (d: XYDataRecord | undefined): string =>
+    d ? `Forced at: ${forcePosition}<br/>Data: ${d.x}` : ''
 
   function onCrosshairMove (x: number | Date | undefined): void {
     forcePosition = typeof x === 'number' ? x : undefined

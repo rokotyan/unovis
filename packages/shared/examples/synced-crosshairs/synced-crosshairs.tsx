@@ -7,8 +7,8 @@ export default function SyncedCrosshairs (): JSX.Element {
   const [forcePosition, setForcePosition] = useState<number | undefined>(75)
   const tooltipContainer = typeof document !== 'undefined' ? document.body : undefined
 
-  const template = (d: XYDataRecord): string =>
-    `Forced at: ${forcePosition}<br/>Data: ${d.x}`
+  const template = (d: XYDataRecord | undefined): string =>
+    d ? `Forced at: ${forcePosition}<br/>Data: ${d.x}` : ''
 
   const onCrosshairMove = (x: number | Date | undefined): void => {
     setForcePosition(typeof x === 'number' ? x : undefined)

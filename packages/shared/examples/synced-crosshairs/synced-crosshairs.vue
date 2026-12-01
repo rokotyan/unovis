@@ -6,8 +6,8 @@ import './styles.css'
 
 const forcePosition = ref<number | undefined>(75)
 
-const template = (d: XYDataRecord): string =>
-  `Forced at: ${forcePosition.value}<br/>Data: ${d.x}`
+const template = (d: XYDataRecord | undefined): string =>
+  d ? `Forced at: ${forcePosition.value}<br/>Data: ${d.x}` : ''
 
 function onCrosshairMove (x: number | Date | undefined): void {
   forcePosition.value = typeof x === 'number' ? x : undefined

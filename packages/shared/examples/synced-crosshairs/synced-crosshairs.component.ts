@@ -15,8 +15,8 @@ export class SyncedCrosshairsComponent {
 
   x = (d: XYDataRecord): number => d.x
 
-  template = (d: XYDataRecord): string =>
-    `Forced at: ${this.forcePosition}<br/>Data: ${d.x}`
+  template = (d: XYDataRecord | undefined): string =>
+    d ? `Forced at: ${this.forcePosition}<br/>Data: ${d.x}` : ''
 
   onCrosshairMove = (x: number | Date | undefined): void => {
     this.forcePosition = typeof x === 'number' ? x : undefined

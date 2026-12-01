@@ -41,7 +41,7 @@
     />
     <VisCrosshair
       color={['var(--vis-color0)', 'var(--vis-color1)']}
-      template={(d) => `Year: ${d.year} <br/> India: ${d.in ? `${Math.round(d.in || 0)}kWh` : 'NA'}<br/> Brazil: ${d.br ? `${Math.round(d.br || 0)}kWh` : 'NA'}`}
+      template={d => d ? `Year: ${d.year} <br/> India: ${d.in ? `${Math.round(d.in || 0)}kWh` : 'NA'}<br/> Brazil: ${d.br ? `${Math.round(d.br || 0)}kWh` : 'NA'}` : ''}
     />
     {#if showScatter}
       {#each countries as country, i}

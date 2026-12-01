@@ -48,7 +48,8 @@ export class PatchyLineChartComponent implements OnInit {
     this.showScatter = !this.showScatter
   }
 
-  tooltipTemplate (d: DataRecord): string {
+  tooltipTemplate (d: DataRecord | undefined): string {
+    if (!d) return ''
     return `Year: ${d.year} <br/> India: ${d.in ? `${Math.round(d.in || 0)}kWh` : 'NA'}<br/> Brazil: ${d.br ? `${Math.round(d.br || 0)}kWh` : 'NA'}`
   }
 

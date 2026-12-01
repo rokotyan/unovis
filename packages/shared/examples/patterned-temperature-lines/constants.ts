@@ -32,8 +32,8 @@ export const pattern = (_data: CityTemps[], i: number): LinePatternType => patte
 export const time = (d: CityTemps): number => Date.parse(`${d.date}T00:00:00Z`)
 export const monthLabel = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format
 export const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format
-export const crosshairTemplate = (d: CityTemps): string =>
-  `<b>${dateLabel(time(d))}</b><br/>${cities.map(city => `${labels[city]}: ${d[city]?.toFixed(1) ?? 'Missing'} °C`).join('<br/>')}`
+export const crosshairTemplate = (d: CityTemps | undefined): string =>
+  d ? `<b>${dateLabel(time(d))}</b><br/>${cities.map(city => `${labels[city]}: ${d[city]?.toFixed(1) ?? 'Missing'} °C`).join('<br/>')}` : ''
 export function getView (state: ExampleState): { colors: string[]; legend: BulletLegendItemInterface[]; summary: string } {
   const colors = cities.map((_, i) => (state.mode === 'monochrome' ? 'var(--gallery-ink)' : `var(--vis-color${i})`))
   return {
