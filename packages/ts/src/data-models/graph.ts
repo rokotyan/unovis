@@ -1,4 +1,4 @@
-import { isNumber, isUndefined, isFunction, isString, isObject, isEqual } from '@/utils/data'
+import { isNumber, isUndefined, isString, isObject, isEqual } from '@/utils/data'
 
 // Types
 import { GraphInputLink, GraphInputNode, GraphLinkCore, GraphNodeCore } from '@/types/graph'
@@ -17,29 +17,29 @@ export class GraphDataModel<
   OutNode extends GraphNodeCore<N, L> = GraphNodeCore<N, L>,
   OutLink extends GraphLinkCore<N, L> = GraphLinkCore<N, L>,
 > extends CoreDataModel<GraphData<N, L>> {
-  private _nonConnectedNodes: OutNode[]
-  private _connectedNodes: OutNode[]
+  private _nonConnectedNodes: OutNode[] = []
+  private _connectedNodes: OutNode[] = []
   private _nodes: OutNode[] = []
   private _links: OutLink[] = []
   private _inputNodesMap = new Map<OutNode, N>()
-  private _nodesMap = new Map<string | number, OutNode>()
+  private _nodesMap = new Map<string, OutNode>()
   private _nodesByUserId = new Map<string, OutNode>()
   private _nodesByInputRef = new Map<N, OutNode>()
 
   // Model configuration
   public nodeId: ((n: N) => string | undefined) = n => (isString(n.id) || isFinite(n.id as number)) ? `${n.id}` : undefined
   public linkId: ((n: L) => string | undefined) = l => (isString(l.id) || isFinite(l.id as number)) ? `${l.id}` : undefined
-  public nodeSort: ((a: N, b: N) => number)
+  public nodeSort?: (a: N, b: N) => number
 
-  public getNodeById (id: string | number): OutNode {
-    return this._nodesMap.get(id)
+  public getNodeById (id: string | number): OutNode | undefined {
+    return this._nodesMap.get(String(id))
   }
 
-  get data (): GraphData<N, L> {
+  get data (): GraphData<N, L> | undefined {
     return this._data
   }
 
-  set data (inputData: GraphData<N, L>) {
+  set data (inputData: GraphData<N, L> | undefined) {
     if (!inputData) return
     this._data = inputData
     const prevNodes = this.nodes
@@ -54,37 +54,46 @@ export class GraphDataModel<
     // state and top-level layout properties, so the copies keep the user's objects intact while
     // avoiding a deep clone of the whole dataset (a large allocation on every data update).
     // Nested objects are shared by reference and are never mutated by the library
-    // Todo: Figure out why TypeScript complains about types
-    const nodes = (inputData?.nodes ?? []).map(n => ({ ...n })) as undefined as OutNode[]
-    const links = (inputData?.links ?? []).map(l => ({ ...l })) as undefined as OutLink[]
+    const nodes = (inputData.nodes ?? []).map(n => ({
+      ...n,
+      links: [],
+      _id: '',
+      _index: 0,
+      _isConnected: false,
+      _state: {},
+    }) as GraphNodeCore<N, L> as OutNode)
 
-    // Every node or link can have a private state used for rendering needs
-    // On data update we transfer state between objects with same ids
+    const inputLinks = (inputData.links ?? []).map(l => ({ ...l, _state: {} }))
     this.transferState(nodes, prevNodes, this.nodeId)
-    this.transferState(links, prevLinks, this.linkId)
+    this.transferState(inputLinks, prevLinks, this.linkId)
 
-    // Set node `_id` and `_index`
     nodes.forEach((node, i) => {
+      const userId = this.nodeId(node)
       node._index = i
-      node._id = this.nodeId(node) || `${i}`
+      node._id = userId || `${i}`
       this._inputNodesMap.set(node, inputData.nodes[i])
       this._nodesMap.set(node._id, node)
       this._nodesByInputRef.set(inputData.nodes[i], node)
 
-      // Index nodes by their user-provided id for link endpoint resolution.
-      // The first node wins on duplicate ids, matching lookup-by-scan behavior
-      const userId = this.nodeId(node)
+      // The first node wins on duplicate user ids, matching lookup-by-scan behavior
       if (userId !== undefined && !this._nodesByUserId.has(userId)) this._nodesByUserId.set(userId, node)
     })
 
-    // Sort nodes
-    if (isFunction(this.nodeSort)) nodes.sort(this.nodeSort)
+    if (this.nodeSort) nodes.sort(this.nodeSort)
 
-    // Fill link source and target
-    links.forEach((link, i) => {
-      link._indexGlobal = i
-      link.source = this.findNode(nodes, link.source)
-      link.target = this.findNode(nodes, link.target)
+    const links: OutLink[] = []
+    inputLinks.forEach((link, i) => {
+      const source = this.findNode(nodes, link.source)
+      const target = this.findNode(nodes, link.target)
+      if (!source || !target) return
+      if (source === target) {
+        const id = this.linkId(link) || `${source._id}-${target._id}`
+        console.warn(`Unovis | Graph Data Model: Skipping link ${id} because it has the same source and target`)
+        return
+      }
+
+      // Link metadata is finalized below. Component-specific fields are added by their layout.
+      links.push(Object.assign(link, { source, target, _indexGlobal: i }) as unknown as OutLink)
     })
 
     // Group links connecting the same pair of nodes (in either direction) to set
@@ -92,8 +101,8 @@ export class GraphDataModel<
     // it's unique per node object (unlike `_id`, which can collide on duplicate user ids)
     const linkGroups = new Map<string, OutLink[]>()
     for (const link of links) {
-      const sourceIndex = (link.source as OutNode)?._index ?? -1
-      const targetIndex = (link.target as OutNode)?._index ?? -1
+      const sourceIndex = link.source._index
+      const targetIndex = link.target._index
       const key = sourceIndex <= targetIndex ? `${sourceIndex}|${targetIndex}` : `${targetIndex}|${sourceIndex}`
       const group = linkGroups.get(key)
       if (group) group.push(link)
@@ -114,32 +123,17 @@ export class GraphDataModel<
       })
     })
 
-    // Determine if a node is connected or not and store its links as a property
-    const linksByNode = new Map<OutNode, OutLink[]>()
-    nodes.forEach(node => linksByNode.set(node, []))
-    for (const l of links) {
-      if (l.source) linksByNode.get(l.source as OutNode)?.push(l)
-      if (l.target && l.target !== l.source) linksByNode.get(l.target as OutNode)?.push(l)
+    // Every link in the adjacency lists also exists in the rendered graph
+    for (const link of links) {
+      link.source.links.push(link)
+      link.target.links.push(link)
     }
-
-    nodes.forEach(d => {
-      d.links = linksByNode.get(d)
-      d._isConnected = d.links.length !== 0
-    })
+    nodes.forEach(node => { node._isConnected = node.links.length > 0 })
 
     this._nonConnectedNodes = nodes.filter(d => !d._isConnected)
     this._connectedNodes = nodes.filter(d => d._isConnected)
-
     this._nodes = nodes
-
-    this._links = links.filter(l => {
-      if (l.source === l.target) {
-        console.warn(`Unovis | Graph Data Model: Skipping link ${l._id} because it has the same source and target`)
-        return false
-      }
-
-      return l.source && l.target
-    })
+    this._links = links
   }
 
   get nodes (): OutNode[] {
@@ -158,7 +152,7 @@ export class GraphDataModel<
     return this._nonConnectedNodes
   }
 
-  private findNode (nodes: OutNode[], nodeIdentifier: number | string | N): OutNode | undefined {
+  private findNode (nodes: OutNode[], nodeIdentifier: number | string | GraphInputNode): OutNode | undefined {
     let foundNode: OutNode | undefined
 
     if (isNumber(nodeIdentifier)) foundNode = nodes[nodeIdentifier as number]
@@ -180,10 +174,10 @@ export class GraphDataModel<
   private transferState<T extends { _state: Record<string, any>}> (
     items: T[],
     itemsPrev: T[],
-    getId: (d: T) => string
+    getId: (d: T) => string | undefined
   ): void {
     // The first item wins on duplicate ids, matching lookup-by-scan behavior
-    const prevById = new Map<string, T>()
+    const prevById = new Map<string | undefined, T>()
     for (const dPrev of itemsPrev) {
       const id = getId(dPrev)
       if (!prevById.has(id)) prevById.set(id, dPrev)
