@@ -4,6 +4,7 @@ import Supercluster, { ClusterFeature, PointFeature } from 'supercluster'
 
 // Utils
 import { clamp, getString, getNumber } from '@/utils/data'
+import { getLatLon } from '@/utils/map'
 import { getColor } from '@/utils/color'
 import { polygon, circlePath } from '@/utils/path'
 import { getHTMLTransform } from '@/utils/html'
@@ -70,7 +71,7 @@ export function getPointRadius<D extends GenericDataRecord> (
   const radius = isDynamic
     ? 1 + 2 * Math.pow(zoomLevel, 0.80)
     // Todo: Needs a better typings handling
-    : getNumber((geoPoint.properties as LeafletMapPointDatum<D>), pointRadius as NumericAccessor<LeafletMapPointDatum<D>>)
+    : getNumber((geoPoint.properties as LeafletMapPointDatum<D>), pointRadius as NumericAccessor<LeafletMapPointDatum<D>>) ?? 0
 
   const isCluster = (geoPoint as ClusterFeature<D>).properties.cluster
   return (isCluster && isDynamic)
@@ -80,13 +81,12 @@ export function getPointRadius<D extends GenericDataRecord> (
 
 export function getPointPos<D extends GenericDataRecord> (point: LeafletMapPoint<D> | ClusterFeature<LeafletMapClusterDatum<D>> | PointFeature<LeafletMapPointDatum<D>>, leafletMap: L.Map): { x: number; y: number } {
   const properties = point.properties as LeafletMapPointDatum<D>
-  const isFromCluster = !!(properties).expandedClusterPoint
 
-  if (isFromCluster) {
+  if (properties.expandedClusterPoint) {
     const { x, y } = projectPoint(properties.expandedClusterPoint, leafletMap)
     return {
-      x: x + properties.dx,
-      y: y + properties.dy,
+      x: x + (properties.dx ?? 0),
+      y: y + (properties.dy ?? 0),
     }
   } else {
     return projectPoint(point, leafletMap)
@@ -100,12 +100,12 @@ export function getPointDisplayOrder<D extends GenericDataRecord> (
 ): number {
   const status = getString(d.properties, pointStatus)
   const statusList = Object.keys(colorMap)
-  return Object.keys(statusList).indexOf(status)
+  return status == null ? -1 : Object.keys(statusList).indexOf(status)
 }
 
-export function toGeoJSONPoint<D extends GenericDataRecord> (d: D, i: number, pointLatitude: NumericAccessor<D>, pointLongitude: NumericAccessor<D>): PointFeature<D> {
-  const lat = getNumber(d, pointLatitude) as number
-  const lon = getNumber(d, pointLongitude) as number
+export function toGeoJSONPoint<D extends GenericDataRecord> (d: D, i: number, pointLatitude: NumericAccessor<D>, pointLongitude: NumericAccessor<D>): PointFeature<D> | undefined {
+  const location = getLatLon(d, pointLatitude, pointLongitude)
+  if (!location) return
 
   return {
     type: 'Feature',
@@ -115,13 +115,13 @@ export function toGeoJSONPoint<D extends GenericDataRecord> (d: D, i: number, po
     },
     geometry: {
       type: 'Point',
-      coordinates: [lon, lat],
+      coordinates: [location.lon, location.lat],
     },
   }
 }
 
-export function calculateClusterIndex<D extends GenericDataRecord> (data: D[], config: LeafletMapResolvedConfig<D>, maxClusterZoomLevel = 23): Supercluster<D> {
-  const { colorMap, pointShape, pointLatitude, pointLongitude, clusteringDistance } = config
+export function calculateClusterIndex<D extends GenericDataRecord> (points: PointFeature<D>[], config: LeafletMapResolvedConfig<D>, maxClusterZoomLevel = 23): Supercluster<D> {
+  const { colorMap, pointShape, clusteringDistance } = config
   return new Supercluster<D, Supercluster.AnyProps>({
     radius: clusteringDistance,
     maxZoom: maxClusterZoomLevel,
@@ -143,7 +143,7 @@ export function calculateClusterIndex<D extends GenericDataRecord> (data: D[], c
         acc[key] += clusterPoint[key]
       }
     },
-  }).load(data.map((d, i) => toGeoJSONPoint(d, i, pointLatitude, pointLongitude)))
+  }).load(points)
 }
 
 export function getNodePathData ({ x, y }: { x: number; y: number }, radius: number, shape: LeafletMapPointShape): string {
@@ -163,12 +163,15 @@ export function getDonutData<D extends GenericDataRecord> (
   d: LeafletMapClusterDatum<D> | LeafletMapPointDatum<D>,
   colorMap: LeafletMapPointStyles<D>
 ): LeafletMapPieDatum[] {
-  return Object.keys(colorMap).map(key => ({
-    name: key,
-    value: d[key] as number,
-    color: colorMap[key].color,
-    className: colorMap[key].className,
-  }))
+  return Object.keys(colorMap).flatMap(key => {
+    const style = colorMap[key]
+    return style ? [{
+      name: key,
+      value: d[key] as number,
+      color: style.color,
+      className: style.className,
+    }] : []
+  })
 }
 
 export function geoJsonPointToScreenPoint<D extends GenericDataRecord> (
@@ -178,9 +181,9 @@ export function geoJsonPointToScreenPoint<D extends GenericDataRecord> (
   config: LeafletMapResolvedConfig<D>
 ): LeafletMapPoint<D> {
   const zoomLevel = leafletMap.getZoom()
-  const isCluster = (geoPoint.properties as LeafletMapClusterDatum<D>).cluster
+  const isCluster = Boolean((geoPoint.properties as LeafletMapClusterDatum<D>).cluster)
   const clusterIndex = (geoPoint.properties as LeafletMapClusterDatum<D>).clusterIndex
-  const clusterPoints = isCluster ? clusterIndex.getLeaves((geoPoint.properties as LeafletMapClusterDatum<D>).cluster_id as number, Infinity).map(d => d.properties) : undefined
+  const clusterPoints = isCluster ? clusterIndex?.getLeaves((geoPoint.properties as LeafletMapClusterDatum<D>).cluster_id as number, Infinity).map(d => d.properties) : undefined
   const { x, y } = getPointPos(geoPoint, leafletMap)
 
   const id = isCluster ? `cluster-${geoPoint.id}` : (getString(geoPoint.properties as LeafletMapPointDatum<D>, config.pointId) ?? geoPoint.geometry.coordinates.join(''))
@@ -192,11 +195,10 @@ export function geoJsonPointToScreenPoint<D extends GenericDataRecord> (
 
   const donutData = getDonutData(geoPoint.properties, config.colorMap)
   const maxValue = max(donutData, d => d.value)
-  const maxValueIndex = donutData.map(d => d.value).indexOf(maxValue)
-  const biggestDatum = donutData[maxValueIndex ?? 0]
+  const biggestDatum = maxValue === undefined ? undefined : donutData.find(d => d.value === maxValue)
 
   const color = isCluster ? pointColor
-    : (isRing ? null : (pointColor ?? biggestDatum?.color))
+    : (isRing ? null : (pointColor ?? biggestDatum?.color ?? null))
   const bbox = { x1: x - radius, y1: y - radius, x2: x + radius, y2: y + radius }
   const path = getNodePathData({ x: 0, y: 0 }, radius, shape)
   const _zIndex = 0
@@ -225,7 +227,7 @@ export function shouldClusterExpand<D extends GenericDataRecord> (
   maxLevel = 8,
   maxClusterZoomLevel = 23
 ): boolean {
-  if (!cluster) return false
+  if (!cluster?.clusterIndex) return false
 
   const clusterExpansionZoomLevel = cluster.clusterIndex.getClusterExpansionZoom(cluster.properties.cluster_id as number)
   return zoomLevel >= maxLevel ||
@@ -243,7 +245,7 @@ export function findPointAndClusterByPointId<D extends GenericDataRecord> (
   let point
   let cluster
   points.forEach(p => {
-    if (p.isCluster) {
+    if (p.isCluster && p.clusterIndex) {
       const leaves = p.clusterIndex.getLeaves((p.properties as LeafletMapClusterDatum<D>).cluster_id as number, Infinity) ?? []
       const foundPoint = leaves.find(d => getString(d.properties, pointId) === id)
       if (foundPoint) {
@@ -256,18 +258,19 @@ export function findPointAndClusterByPointId<D extends GenericDataRecord> (
 }
 
 export function getNodeRelativePosition<D extends GenericDataRecord> (d: LeafletMapPoint<D>, leafletMap: L.Map): { x: number; y: number } {
-  const paneTransform = getHTMLTransform(leafletMap.getPane('mapPane'))
+  const pane = leafletMap.getPane('mapPane')
+  const [dx = 0, dy = 0] = pane ? getHTMLTransform(pane) : []
   const { x, y } = getPointPos(d, leafletMap)
-  return { x: x + paneTransform[0], y: y + paneTransform[1] }
+  return { x: x + dx, y: y + dy }
 }
 
 export function getClusterRadius<D extends GenericDataRecord> (cluster: { points: PointFeature<PointExpandedClusterProperties<D>>[]; cluster: LeafletMapPoint<D> }): number {
   const { points } = cluster
-  const minX = min<number>(points.map(d => d.properties.dx - d.properties.r))
-  const maxX = max<number>(points.map(d => d.properties.dx + d.properties.r))
-  const minY = min<number>(points.map(d => d.properties.dy - d.properties.r))
-  const maxY = max<number>(points.map(d => d.properties.dy + d.properties.r))
-  return Math.sqrt((maxX - minX) ** 2 + (maxY - minY) ** 2) * 0.5
+  const minX = min<number>(points.map(d => (d.properties.dx ?? 0) - (d.properties.r ?? 0)))
+  const maxX = max<number>(points.map(d => (d.properties.dx ?? 0) + (d.properties.r ?? 0)))
+  const minY = min<number>(points.map(d => (d.properties.dy ?? 0) - (d.properties.r ?? 0)))
+  const maxY = max<number>(points.map(d => (d.properties.dy ?? 0) + (d.properties.r ?? 0)))
+  return Math.sqrt(((maxX ?? 0) - (minX ?? 0)) ** 2 + ((maxY ?? 0) - (minY ?? 0)) ** 2) * 0.5
 }
 
 export function getClustersAndPoints<D extends GenericDataRecord> (

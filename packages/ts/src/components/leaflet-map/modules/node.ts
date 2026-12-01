@@ -118,7 +118,9 @@ export function updateNodes<D extends GenericDataRecord> (
         if (innerLabelColor) return innerLabelColor
 
         // Determine the label color based on the point brightness
-        const c = getComputedStyle(node.node()).fill
+        const nodeElement = node.node()
+        if (!nodeElement) return null
+        const c = getComputedStyle(nodeElement).fill
         const hex = color(c)?.hex()
         if (!hex) return null
 
@@ -131,7 +133,7 @@ export function updateNodes<D extends GenericDataRecord> (
     const bottomLabelTextTrimmed = trimStringMiddle(bottomLabelText, 15)
     bottomLabel
       .text(bottomLabelTextTrimmed)
-      .attr('font-size', getCSSVariableValueInPixels(cssvar(s.variables.mapPointBottomLabelFontSize), selection.node()))
+      .attr('font-size', getCSSVariableValueInPixels(cssvar(s.variables.mapPointBottomLabelFontSize), elements[i]))
       .attr('visibility', fromExpandedCluster ? 'hidden' : null)
   })
 }
@@ -151,7 +153,7 @@ export function collideLabels<D extends GenericDataRecord> (
     group1LabelElement.labelVisible = true
 
     // Calculate bounding rect of point's bottom label
-    const bottomLabelFontSizePx = getCSSVariableValueInPixels(cssvar(s.variables.mapPointBottomLabelFontSize), selection.node())
+    const bottomLabelFontSizePx = getCSSVariableValueInPixels(cssvar(s.variables.mapPointBottomLabelFontSize), group1LabelElement)
     const p1Pos = getPointPos(datum1, leafletMap)
     const label1Size = estimateTextSize(label1, bottomLabelFontSizePx, 0.32)
     const label1BoundingRect: Rect = {

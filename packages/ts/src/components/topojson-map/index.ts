@@ -6,18 +6,18 @@ import { geoPath, GeoProjection, ExtendedFeatureCollection } from 'd3-geo'
 import { color } from 'd3-color'
 import { packSiblings } from 'd3-hierarchy'
 import { feature } from 'topojson-client'
-import type { Topology } from 'topojson-specification'
 
 // Core
 import { ComponentCore } from '@/core/component'
 import { MapGraphDataModel } from '@/data-models/map-graph'
 
 // Utils
-import { clamp, getNumber, getString, isNumber, isNotNil } from '@/utils/data'
+import { clamp, getNumber, getString, isArray, isFiniteNumber, isNumber, isNotNil } from '@/utils/data'
 import { smartTransition } from '@/utils/d3'
 import { getColor, hexToBrightness } from '@/utils/color'
 import { getCSSVariableValue, isStringCSSVariable } from '@/utils/misc'
 import { trimStringMiddle } from '@/utils/text'
+import { getLatLon } from '@/utils/map'
 // Types
 import { MapLink } from '@/types/map'
 import { GenericDataRecord } from '@/types/data'
@@ -32,6 +32,7 @@ import {
   MapProjection,
   TopoJSONMapPointShape,
   FlowParticle,
+  FlowSourcePoint,
   FlowUpdateContext,
   TopoJSONMapPoint,
   TopoJSONMapClusterDatum,
@@ -92,19 +93,19 @@ export class TopoJSONMap<
   declare g: Selection<SVGGElement, unknown, null, undefined>
   private _firstRender = true
   private _isResizing = false
-  private _initialScale: number = undefined
-  private _center: [number, number]
-  private _currentZoomLevel: number = undefined
+  private _initialScale?: number
+  private _center?: [number, number]
+  private _currentZoomLevel = 1
   private _transform: ZoomTransform = zoomIdentity
   private _path = geoPath()
   private _projection: GeoProjection
-  private _prevWidth: number
-  private _prevHeight: number
-  private _animFrameId: number
+  private _prevWidth?: number
+  private _prevHeight?: number
+  private _animFrameId?: number
   private _isZooming = false
-  private _zoomEndTimeoutId: ReturnType<typeof setTimeout>
-  private _collisionDetectionAnimFrameId: ReturnType<typeof requestAnimationFrame>
-  private _clusterIndex: Supercluster<PointDatum> | null = null
+  private _zoomEndTimeoutId?: ReturnType<typeof setTimeout>
+  private _collisionDetectionAnimFrameId?: ReturnType<typeof requestAnimationFrame>
+  private _clusterIndex: Supercluster<PointDatum & Supercluster.AnyProps> | null = null
   private _expandedCluster: {
     cluster: TopoJSONMapPoint<PointDatum>;
     points: ExpandedClusterPoint<PointDatum>[];
@@ -116,7 +117,7 @@ export class TopoJSONMap<
 
   private _eventInitiatedByComponent = false
 
-  private _featureCollection: GeoJSON.FeatureCollection
+  private _featureCollection?: GeoJSON.FeatureCollection
   private _zoomBehavior: ZoomBehavior<SVGGElement, unknown> = zoom()
   private _backgroundRect: Selection<SVGRectElement, unknown, null, undefined>
   private _featuresGroup: Selection<SVGGElement, unknown, null, undefined>
@@ -129,7 +130,7 @@ export class TopoJSONMap<
   private _sourcePointsGroup: Selection<SVGGElement, unknown, null, undefined>
   private _selectedPoint: TopoJSONMapPoint<PointDatum> | null = null
   private _flowParticles: FlowParticle[] = []
-  private _sourcePoints: { x: number; y: number; radius: number; color: string; flowData: LinkDatum }[] = []
+  private _sourcePoints: FlowSourcePoint<LinkDatum>[] = []
   private _animationId: number | null = null
 
   events: ComponentCore<unknown>['events'] = {
@@ -155,6 +156,7 @@ export class TopoJSONMap<
       .on('zoom', this._onZoom.bind(this))
       .on('end', this._onZoomEnd.bind(this))
 
+    this._projection = config?.projection ?? MapProjection.Kavrayskiy7()
     this.setConfig(config)
     if (data) this.setData(data)
 
@@ -180,14 +182,9 @@ export class TopoJSONMap<
 
     // Initialize clustering if enabled
     if (config.clustering && data.points?.length) {
-      const dataValid = data.points.filter(d => {
-        const lat = getNumber(d, config.latitude)
-        const lon = getNumber(d, config.longitude)
-        return isNumber(lat) && isNumber(lon)
-      })
-      const zoomExtent = this.config.zoomExtent
-      const maxClusterZoomLevel = Array.isArray(zoomExtent) ? Math.min(zoomExtent[1], SUPERCLUSTER_MAX_ZOOM) : 16
-      this._clusterIndex = calculateClusterIndex(dataValid, this.config, maxClusterZoomLevel)
+      const { zoomExtent } = config
+      const maxClusterZoomLevel = isArray(zoomExtent) ? Math.min(zoomExtent[1], SUPERCLUSTER_MAX_ZOOM) : 16
+      this._clusterIndex = calculateClusterIndex(data.points, config, maxClusterZoomLevel)
     } else {
       this._clusterIndex = null
     }
@@ -201,7 +198,7 @@ export class TopoJSONMap<
 
     // Setting the default here instead of defaultConfig to prevent mutation from other TopoJSONMap instances
     const newProjection = this.config.projection ?? MapProjection.Kavrayskiy7()
-    if (this._projection) {
+    if (newProjection !== this._projection) {
       newProjection.scale(this._projection.scale()).translate(this._projection.translate())
     }
     this._projection = newProjection
@@ -233,7 +230,7 @@ export class TopoJSONMap<
     if (duration && !config.disableZoom) {
       this.g.on('.zoom', null)
       timeout(() => {
-        this.g.call(this._zoomBehavior)
+        if (!this.isDestroyed()) this.g.call(this._zoomBehavior)
       }, duration)
     }
 
@@ -310,17 +307,19 @@ export class TopoJSONMap<
     const { bleed, config, datamodel } = this
 
     this.g.attr('transform', `translate(${bleed.left}, ${bleed.top})`)
-    const mapData: Topology = config.topojson
-    const featureName = config.mapFeatureName
-    const featureObject = mapData?.objects?.[featureName]
-    if (!featureObject) return
-
-    this._featureCollection = feature(mapData, featureObject) as GeoJSON.FeatureCollection
+    const mapData = config.topojson
+    const featureObject = mapData?.objects?.[config.mapFeatureName]
+    if (mapData && featureObject) {
+      const mapFeature = feature(mapData, featureObject)
+      this._featureCollection = mapFeature.type === 'FeatureCollection' ? mapFeature : { type: 'FeatureCollection', features: [mapFeature] }
+    } else {
+      this._featureCollection = undefined
+    }
     const featureData = (this._featureCollection?.features ?? []) as MapFeature<AreaDatum>[]
 
     if (this._firstRender) {
       // Rendering the map for the first time.
-      this._projection.fitExtent([[0, 0], [this._width, this._height]], this._featureCollection)
+      if (this._featureCollection) this._projection.fitExtent([[0, 0], [this._width, this._height]], this._featureCollection)
 
       if (config.mapFitToPoints) {
         // Re-fit projection to points instead of full topojson
@@ -363,9 +362,10 @@ export class TopoJSONMap<
     // Merge passed area data and map feature data
     const areaData = datamodel.areas
     areaData.forEach(a => {
-      const feature = featureData.find(f => f.id.toString() === getString(a, config.areaId).toString())
+      const id = getString(a, config.areaId)
+      const feature = id == null ? undefined : featureData.find(f => f.id?.toString() === id)
       if (feature) feature.data = a
-      else if (this._firstRender) console.warn(`Can't find feature by area code ${getString(a, config.areaId)}`)
+      else if (this._firstRender) console.warn(`Can't find feature by area code ${id}`)
     })
 
     const features = this._featuresGroup
@@ -474,6 +474,7 @@ export class TopoJSONMap<
     if (this._expandedCluster && config.clusterBackground) {
       const cluster = this._expandedCluster.cluster
       const pos = this._projection(cluster.geometry.coordinates as [number, number])
+      if (!pos?.every(isFiniteNumber)) return
 
       const backgroundRadius = getClusterRadius(this._expandedCluster as { points: PackedPoint[]; cluster: TopoJSONMapPoint<PointDatum> })
       // Divide by zoom level since the group transform will scale it back up
@@ -504,18 +505,20 @@ export class TopoJSONMap<
 
     const edges = this._linksGroup
       .selectAll<SVGPathElement, MapLink<PointDatum, LinkDatum>>(`.${s.link}`)
-      .data(links, (d, i) => getString(d, config.linkId, i))
+      .data(links, (d, i) => getString(d, config.linkId, i) ?? i)
 
     const edgesEnter = edges.enter().append('path').attr('class', s.link)
       .style('stroke-width', 0)
 
     smartTransition(edgesEnter.merge(edges), duration)
       .attr('d', link => {
-        const source = this._projection(getLonLat(link.source, config.longitude, config.latitude))
-        const target = this._projection(getLonLat(link.target, config.longitude, config.latitude))
-        return arc(source, target)
+        const source = getLonLat(link.source, config.longitude, config.latitude)
+        const target = getLonLat(link.target, config.longitude, config.latitude)
+        const start = source && this._projection(source)
+        const end = target && this._projection(target)
+        return start?.every(isFiniteNumber) && end?.every(isFiniteNumber) ? arc(start, end) : null
       })
-      .style('stroke-width', link => getNumber(link, config.linkWidth) / this._currentZoomLevel)
+      .style('stroke-width', link => (getNumber(link, config.linkWidth) ?? 0) / this._currentZoomLevel)
       .style('cursor', link => getString(link, config.linkCursor))
       .style('stroke', (link, i) => getColor(link, config.linkColor, i))
     edges.exit().remove()
@@ -527,16 +530,18 @@ export class TopoJSONMap<
     // If it's a cluster (potential subcluster), check if any of its leaves should be filtered
     if ((point.properties as TopoJSONMapClusterDatum<PointDatum>).cluster) {
       const clusterId = (point.properties as TopoJSONMapClusterDatum<PointDatum>).clusterId
+      if (clusterId === undefined || !this._clusterIndex) return false
       const clusterLeaves = this._clusterIndex.getLeaves(clusterId, Infinity)
       // Filter out this subcluster if any of its leaves are in the filter set
-      return clusterLeaves.some((leaf: PointFeature<PointDatum>) =>
-        pointIdsToFilter.has(getString(leaf.properties as PointDatum, config.pointId))
-      )
+      return clusterLeaves.some(leaf => {
+        const id = getString(leaf.properties as PointDatum, config.pointId)
+        return id != null && pointIdsToFilter.has(id)
+      })
     }
 
     // For individual points, filter if they're in the filter set
     const pointId = getString(point.properties as PointDatum, config.pointId)
-    return pointIdsToFilter.has(pointId)
+    return pointId != null && pointIdsToFilter.has(pointId)
   }
 
   private _getPointData (): TopoJSONMapPoint<PointDatum>[] {
@@ -544,26 +549,28 @@ export class TopoJSONMap<
 
     if (!config.clustering || !this._clusterIndex) {
       // Return regular points when clustering is disabled
-      return datamodel.points.map((d, i) => {
-        const pos = this._projection(getLonLat(d, config.longitude, config.latitude))
-        const radius = getNumber(d, config.pointRadius)
+      return datamodel.points.map((d, i): TopoJSONMapPoint<PointDatum> | undefined => {
+        const coordinates = getLonLat(d, config.longitude, config.latitude)
+        const pos = coordinates && this._projection(coordinates)
+        if (!coordinates || !pos?.every(isFiniteNumber)) return undefined
+        const radius = getNumber(d, config.pointRadius) ?? 0
         const shape = getString(d, config.pointShape) as TopoJSONMapPointShape || TopoJSONMapPointShape.Circle
         const donutData = getDonutData(d, config.colorMap)
         const pointColor = getColor(d, config.pointColor, i)
 
         return {
-          geometry: { type: 'Point', coordinates: getLonLat(d, config.longitude, config.latitude) },
+          geometry: { type: 'Point', coordinates },
           bbox: { x1: pos[0] - radius, y1: pos[1] - radius, x2: pos[0] + radius, y2: pos[1] + radius },
           radius,
           path: getPointPathData({ x: 0, y: 0 }, radius, shape),
           color: pointColor,
-          id: getString(d, config.pointId, i),
+          id: getString(d, config.pointId, i) ?? `point-${i}`,
           properties: d as TopoJSONMapPointDatum<PointDatum>,
           donutData,
           isCluster: false,
           _zIndex: 0,
-        } as TopoJSONMapPoint<PointDatum>
-      })
+        }
+      }).filter(isNotNil)
     }
 
     // Get bounds for clustering - [westLng, southLat, eastLng, northLat]
@@ -574,7 +581,17 @@ export class TopoJSONMap<
     // Supercluster expects zoom 0-22; beyond that, all points are unclustered anyway.
     const mapZoom = this._currentZoomLevel || 1
     const zoom = Math.max(0, Math.min(Math.round(mapZoom), SUPERCLUSTER_MAX_ZOOM))
-    let geoJsonPoints = getClustersAndPoints(this._clusterIndex!, bounds, zoom)
+    let geoJsonPoints = getClustersAndPoints(this._clusterIndex, bounds, zoom)
+
+    const toScreenPoint = (
+      point: (typeof geoJsonPoints)[number], index: number
+    ): TopoJSONMapPoint<PointDatum> | undefined => geoJsonPointToScreenPoint(
+      point as ClusterFeature<TopoJSONMapClusterDatum<PointDatum>> | PointFeature<TopoJSONMapPointDatum<PointDatum>>,
+      index,
+      this._projection,
+      config,
+      this._currentZoomLevel
+    )
 
     // Handle expanded cluster points - replace the expanded cluster with individual points
     if (this._expandedCluster) {
@@ -589,16 +606,10 @@ export class TopoJSONMap<
 
       // Remove any individual points and subclusters that are part of the expanded cluster to avoid duplicates
       const expandedPointIds = new Set(this._expandedCluster.points.map(p => p.id.toString()))
-      geoJsonPoints = geoJsonPoints.filter(c => !this._shouldFilterPointOrCluster(
-        geoJsonPointToScreenPoint(
-          c as ClusterFeature<TopoJSONMapClusterDatum<PointDatum>> | PointFeature<TopoJSONMapPointDatum<PointDatum>>,
-          0,
-          this._projection,
-          this.config,
-          this._currentZoomLevel || 1
-        ),
-        expandedPointIds
-      ))
+      geoJsonPoints = geoJsonPoints.filter((c, i) => {
+        const point = toScreenPoint(c, i)
+        return point && !this._shouldFilterPointOrCluster(point, expandedPointIds)
+      })
 
       // Add points from the expanded cluster
       geoJsonPoints = geoJsonPoints.concat(this._expandedCluster.points as unknown as Array<ClusterFeature<TopoJSONMapClusterDatum<PointDatum>> | PointFeature<PointDatum>>)
@@ -620,31 +631,20 @@ export class TopoJSONMap<
         this._collapsedClusterPointIds = null
       } else {
         // Remove any individual points and subclusters that were part of the collapsed cluster
-        geoJsonPoints = geoJsonPoints.filter(c => !this._shouldFilterPointOrCluster(
-          geoJsonPointToScreenPoint(
-            c as ClusterFeature<TopoJSONMapClusterDatum<PointDatum>> | PointFeature<TopoJSONMapPointDatum<PointDatum>>,
-            0,
-            this._projection,
-            this.config,
-            this._currentZoomLevel || 1
-          ),
-          this._collapsedClusterPointIds
-        ))
+        const collapsedPointIds = this._collapsedClusterPointIds
+        if (collapsedPointIds) {
+          geoJsonPoints = geoJsonPoints.filter((c, i) => {
+            const point = toScreenPoint(c, i)
+            return point && !this._shouldFilterPointOrCluster(point, collapsedPointIds)
+          })
+        }
 
         // Add the original cluster back
         geoJsonPoints.push(this._collapsedCluster as unknown as ClusterFeature<TopoJSONMapClusterDatum<PointDatum>>)
       }
     }
 
-    return geoJsonPoints.map((geoPoint, i) =>
-      geoJsonPointToScreenPoint(
-        geoPoint as ClusterFeature<TopoJSONMapClusterDatum<PointDatum>> | PointFeature<TopoJSONMapPointDatum<PointDatum>>,
-        i,
-        this._projection,
-        this.config,
-        this._currentZoomLevel || 1
-      )
-    )
+    return geoJsonPoints.map(toScreenPoint).filter(isNotNil)
   }
 
   _renderPoints (duration: number): void {
@@ -669,6 +669,7 @@ export class TopoJSONMap<
     const pointsEnter = points.enter().append('g').attr('class', s.point)
       .attr('transform', d => {
         const pos = this._projection(d.geometry.coordinates as [number, number])
+        if (!pos?.every(isFiniteNumber)) return null
         const expandedPoint = d as ExpandedClusterPoint<PointDatum>
         // Divide by zoom level to compensate for the group's zoom transform
         const dx = (expandedPoint.dx ?? 0) / currentZoomLevel
@@ -695,7 +696,7 @@ export class TopoJSONMap<
         const shape = getString(d.properties as PointDatum, config.pointShape) as TopoJSONMapPointShape || TopoJSONMapPointShape.Circle
         const isRing = shape === TopoJSONMapPointShape.Ring
         const baseStrokeWidth = isRing ? getNumber(d.properties as PointDatum, config.pointRingWidth) : getNumber(d.properties as PointDatum, config.pointStrokeWidth)
-        return baseStrokeWidth / currentZoomLevel
+        return (baseStrokeWidth ?? 0) / currentZoomLevel
       })
 
     // Donut group for color-map functionality
@@ -735,6 +736,7 @@ export class TopoJSONMap<
     smartTransition(pointsMerged, duration)
       .attr('transform', d => {
         const pos = this._projection(d.geometry.coordinates as [number, number])
+        if (!pos?.every(isFiniteNumber)) return null
         const expandedPoint = d as ExpandedClusterPoint<PointDatum>
         // Divide by zoom level to compensate for the group's zoom transform
         const dx = (expandedPoint.dx ?? 0) / currentZoomLevel
@@ -827,7 +829,7 @@ export class TopoJSONMap<
         const shape = getString(d.properties as PointDatum, config.pointShape) as TopoJSONMapPointShape || TopoJSONMapPointShape.Circle
         const isRing = shape === TopoJSONMapPointShape.Ring
         const baseStrokeWidth = isRing ? getNumber(d.properties as PointDatum, config.pointRingWidth) : getNumber(d.properties as PointDatum, config.pointStrokeWidth)
-        return baseStrokeWidth / currentZoomLevel
+        return (baseStrokeWidth ?? 0) / currentZoomLevel
       })
 
     // Ring overlay update
@@ -857,11 +859,11 @@ export class TopoJSONMap<
         }
         const radius = d.isCluster
           ? (d.radius / currentZoomLevel)
-          : getNumber(
+          : (getNumber(
             d.properties as PointOrClusterProperties<PointDatum>,
             config.pointRadius as NumericAccessor<PointOrClusterProperties<PointDatum>>,
             0
-          ) / currentZoomLevel
+          ) ?? 0) / currentZoomLevel
         const pointLabelText = d.isCluster
           ? (getString(d.properties as TopoJSONMapClusterDatum<PointDatum>, config.clusterLabel) || '')
           : (getString(
@@ -882,11 +884,11 @@ export class TopoJSONMap<
 
         const radius = d.isCluster
           ? (d.radius / currentZoomLevel)
-          : getNumber(
+          : (getNumber(
             d.properties as PointOrClusterProperties<PointDatum>,
             config.pointRadius as NumericAccessor<PointOrClusterProperties<PointDatum>>,
             0
-          ) / currentZoomLevel
+          ) ?? 0) / currentZoomLevel
         return radius
       })
       .attr('dy', d => {
@@ -913,6 +915,7 @@ export class TopoJSONMap<
             config.pointColor as ColorAccessor<PointOrClusterProperties<PointDatum>>,
             i
           )
+          if (pointColor === null) return null
           const hex = color(isStringCSSVariable(pointColor) ? getCSSVariableValue(pointColor, this.element) : pointColor)?.hex()
           if (!hex) return null
 
@@ -948,7 +951,7 @@ export class TopoJSONMap<
       .attr('y', d => {
         const radius = d.isCluster
           ? (d.radius / this._currentZoomLevel)
-          : (getNumber(d.properties as PointDatum, config.pointRadius) / this._currentZoomLevel)
+          : ((getNumber(d.properties as PointDatum, config.pointRadius) ?? 0) / this._currentZoomLevel)
         return radius + (10 / this._currentZoomLevel) // offset below the point/cluster, scaled with zoom
       })
       .attr('dy', '0.32em')
@@ -992,20 +995,14 @@ export class TopoJSONMap<
     const pointData = points || datamodel.points
     if (pointData.length === 0 && !(datamodel.data?.links?.length)) return
 
-    const coordinates = pointData.map(p => [
-      getNumber(p, d => getNumber(d, config.longitude)),
-      getNumber(p, d => getNumber(d, config.latitude)),
-    ] as [number, number]).filter(([lon, lat]) => isNumber(lon) && isNumber(lat))
-
+    const coordinates = pointData.map(p => getLonLat(p, config.longitude, config.latitude)).filter(isNotNil)
     const rawLinks = datamodel.data?.links ?? []
     for (let i = 0; i < rawLinks.length; i += 1) {
       const link = rawLinks[i]
-      const slon = getNumber(link, config.sourceLongitude, i)
-      const slat = getNumber(link, config.sourceLatitude, i)
-      const tlon = getNumber(link, config.targetLongitude, i)
-      const tlat = getNumber(link, config.targetLatitude, i)
-      if (isNumber(slon) && isNumber(slat)) coordinates.push([slon, slat])
-      if (isNumber(tlon) && isNumber(tlat)) coordinates.push([tlon, tlat])
+      const source = getLatLon(link, config.sourceLatitude, config.sourceLongitude, i)
+      const target = getLatLon(link, config.targetLatitude, config.targetLongitude, i)
+      if (source) coordinates.push([source.lon, source.lat])
+      if (target) coordinates.push([target.lon, target.lat])
     }
 
     if (coordinates.length === 0) return
@@ -1029,7 +1026,7 @@ export class TopoJSONMap<
         [this._width * (1 - pad), this._height * (1 - pad)],
       ], featureCollection)
 
-      const maxScale = config.zoomExtent[1] * this._initialScale
+      const maxScale = this._initialScale === undefined ? Infinity : config.zoomExtent[1] * this._initialScale
       const fittedScale = this._projection.scale()
 
       if (fittedScale > maxScale) {
@@ -1049,7 +1046,7 @@ export class TopoJSONMap<
 
   _applyZoom (): void {
     const translate = this._center ?? this._projection.translate()
-    const scale = this._initialScale * this._currentZoomLevel
+    const scale = (this._initialScale ?? this._projection.scale()) * this._currentZoomLevel
 
     // Set an explicit pixel extent so D3 never falls back to defaultExtent2,
     // which reads SVGLength.baseVal.value and throws on SVGs with % dimensions.
@@ -1064,7 +1061,7 @@ export class TopoJSONMap<
     this._isResizing = true
     const prevTranslate = this._projection.translate()
 
-    this._projection.fitExtent([[0, 0], [this._width, this._height]], this._featureCollection)
+    if (this._featureCollection) this._projection.fitExtent([[0, 0], [this._width, this._height]], this._featureCollection)
     this._initialScale = this._projection.scale()
 
     // If a point is selected, center the view on it after resize
@@ -1080,9 +1077,10 @@ export class TopoJSONMap<
         ]
       }
     } else {
+      const center = this._center ?? prevTranslate
       this._center = [
-        this._projection.translate()[0] * this._center[0] / prevTranslate[0],
-        this._projection.translate()[1] * this._center[1] / prevTranslate[1],
+        this._projection.translate()[0] * center[0] / prevTranslate[0],
+        this._projection.translate()[1] * center[1] / prevTranslate[1],
       ]
     }
 
@@ -1096,7 +1094,7 @@ export class TopoJSONMap<
   _onZoom (event: D3ZoomEvent<SVGGElement, unknown>): void {
     if (this._firstRender) {
       // On first render, just update the zoom level, don't trigger animation
-      this._currentZoomLevel = (event?.transform.k / this._initialScale) || 1
+      this._currentZoomLevel = (event.transform.k / (this._initialScale ?? this._projection.scale())) || 1
       // Set CSS custom property for zoom level
       this.g.node()?.parentElement?.style.setProperty('--vis-map-current-zoom-level', String(this._currentZoomLevel))
       return // To prevent double render because of binding zoom behaviour
@@ -1120,7 +1118,7 @@ export class TopoJSONMap<
       this._collapsedClusterPointIds = null
     }
 
-    window.cancelAnimationFrame(this._animFrameId)
+    if (this._animFrameId !== undefined) window.cancelAnimationFrame(this._animFrameId)
     this._animFrameId = window.requestAnimationFrame(this._onZoomHandler.bind(this, event.transform, isMouseEvent, isExternalEvent, isResizeEvent))
 
     if (isMouseEvent) {
@@ -1128,7 +1126,7 @@ export class TopoJSONMap<
       // will zoom with respect to the current view
       this._center = [event.transform.x, event.transform.y]
     }
-    this._currentZoomLevel = (event?.transform.k / this._initialScale) || 1
+    this._currentZoomLevel = (event.transform.k / (this._initialScale ?? this._projection.scale())) || 1
     // Set CSS custom property for zoom level
     this.g.node()?.parentElement?.style.setProperty('--vis-map-current-zoom-level', String(this._currentZoomLevel))
 
@@ -1148,7 +1146,7 @@ export class TopoJSONMap<
   }
 
   private _runCollisionDetection (): void {
-    window.cancelAnimationFrame(this._collisionDetectionAnimFrameId)
+    if (this._collisionDetectionAnimFrameId !== undefined) window.cancelAnimationFrame(this._collisionDetectionAnimFrameId)
     this._collisionDetectionAnimFrameId = window.requestAnimationFrame(() => {
       const duration = this.config.duration
       // Run collision detection for point bottom labels
@@ -1161,7 +1159,7 @@ export class TopoJSONMap<
         ...this._pointsGroup.selectAll<SVGGraphicsElement, unknown>(`.${s.point} .${s.pointShape}`).nodes(),
         ...pointBottomLabels.nodes().filter(node => (node as SVGTextElement & { _labelVisible?: boolean })._labelVisible && node.textContent),
       ].map(node => getScreenBBox(node))
-      const svgRect = this.g.node().ownerSVGElement?.getBoundingClientRect()
+      const svgRect = this.g.node()?.ownerSVGElement?.getBoundingClientRect()
       const bounds = svgRect && { x: svgRect.x, y: svgRect.y, width: svgRect.width, height: svgRect.height }
       const areaLabels = this._areaLabelsGroup.selectAll<SVGTextElement, AreaLabelDatum>(`.${s.areaLabel}`)
       collideAreaLabels(areaLabels, duration, obstacles, bounds)
@@ -1169,7 +1167,7 @@ export class TopoJSONMap<
   }
 
   _onZoomHandler (transform: ZoomTransform, isMouseEvent: boolean, isExternalEvent: boolean, isResizeEvent = false): void {
-    const scale = transform.k / this._initialScale || 1
+    const scale = transform.k / (this._initialScale ?? this._projection.scale()) || 1
     const center = this._projection.translate()
 
     this._transform = zoomIdentity
@@ -1178,7 +1176,7 @@ export class TopoJSONMap<
 
     const customDuration = (isExternalEvent || isResizeEvent)
       ? this.config.zoomDuration
-      : (isMouseEvent ? 0 : null)
+      : 0
 
     // Call render functions that depend on this._transform
     this._renderGroups(customDuration)
@@ -1204,14 +1202,18 @@ export class TopoJSONMap<
   public setZoom (zoomLevel: number): void {
     const { config } = this
     const newZoomLevel = clamp(zoomLevel, config.zoomExtent[0], config.zoomExtent[1])
-    const currentK = this._initialScale * this._currentZoomLevel
-    const newK = this._initialScale * newZoomLevel
+    const initialScale = this._initialScale ?? this._projection.scale()
+    const currentK = initialScale * this._currentZoomLevel
+    const newK = initialScale * newZoomLevel
+    const center = this._center ?? this._projection.translate()
+    const { top = 0, left = 0 } = this.bleed
     // Update _center so the viewport center stays fixed when zooming (avoids drift after pan)
     if (currentK > 0 && isFinite(currentK) && isFinite(newK)) {
       const ratio = newK / currentK
-      this._center[0] = (this._width / 2 - this.bleed.left) * (1 - ratio) + this._center[0] * ratio
-      this._center[1] = (this._height / 2 - this.bleed.top) * (1 - ratio) + this._center[1] * ratio
+      center[0] = (this._width / 2 - left) * (1 - ratio) + center[0] * ratio
+      center[1] = (this._height / 2 - top) * (1 - ratio) + center[1] * ratio
     }
+    this._center = center
     this._currentZoomLevel = newZoomLevel
     // Set CSS custom property for zoom level
     this.g.node()?.parentElement?.style.setProperty('--vis-map-current-zoom-level', String(this._currentZoomLevel))
@@ -1240,8 +1242,8 @@ export class TopoJSONMap<
       this._center = this._projection.translate()
       this._applyZoom()
     } else {
-      this._projection.fitExtent([[0, 0], [this._width, this._height]], this._featureCollection)
-      this._currentZoomLevel = (this._projection?.scale() / this._initialScale) || 1
+      if (this._featureCollection) this._projection.fitExtent([[0, 0], [this._width, this._height]], this._featureCollection)
+      this._currentZoomLevel = (this._projection.scale() / (this._initialScale ?? this._projection.scale())) || 1
       // Set CSS custom property for zoom level
       this.g.node()?.parentElement?.style.setProperty('--vis-map-current-zoom-level', String(this._currentZoomLevel))
       this._center = this._projection.translate()
@@ -1262,7 +1264,7 @@ export class TopoJSONMap<
     const { config } = this
 
     const sourcePoints = this._sourcePointsGroup
-      .selectAll<SVGCircleElement, { x: number; y: number; radius: number; color: string; flowData: LinkDatum }>(`.${s.sourcePoint}`)
+      .selectAll<SVGCircleElement, FlowSourcePoint<LinkDatum>>(`.${s.sourcePoint}`)
       .data(this._sourcePoints, (d, i) => `${d.flowData}-${i}`)
 
     const sourcePointsEnter = sourcePoints.enter()
@@ -1309,7 +1311,7 @@ export class TopoJSONMap<
     smartTransition(flowParticlesEnter.merge(flowParticles), duration)
       .attr('cx', d => d.x)
       .attr('cy', d => d.y)
-      .attr('r', d => d.radius / (this._currentZoomLevel || 1))
+      .attr('r', d => (d.radius ?? 1) / (this._currentZoomLevel || 1))
       .style('fill', d => d.color)
       .style('opacity', 0.8)
 
@@ -1323,7 +1325,7 @@ export class TopoJSONMap<
   }
 
   private _animateFlow (): void {
-    if (!this.config.enableFlowAnimation) return
+    if (this.isDestroyed() || !this.config.enableFlowAnimation) return
 
     this._animationId = requestAnimationFrame(() => {
       this._updateFlowParticles()
@@ -1421,16 +1423,14 @@ export class TopoJSONMap<
 
     // Determine packing zoom level. Cap at SUPERCLUSTER_MAX_ZOOM to avoid huge radii when
     // zoomExtent[1] is large (e.g. 1000), which would cause incorrect expansion and weird animation.
-    const maxClusterZoomLevel = Array.isArray(config.zoomExtent) ? Math.min(config.zoomExtent[1], SUPERCLUSTER_MAX_ZOOM) : 16
+    const maxClusterZoomLevel = isArray(config.zoomExtent) ? Math.min(config.zoomExtent[1], SUPERCLUSTER_MAX_ZOOM) : 16
     const packingZoomLevel = Math.min(this._currentZoomLevel || 1, maxClusterZoomLevel)
 
-    const packPoints: {x: number | null; y: number | null; r: number }[] = points.map((point) => {
-      return {
-        x: null as number | null,
-        y: null as number | null,
-        r: getPointRadius(point as PointFeature<TopoJSONMapPointDatum<PointDatum>>, config.pointRadius, packingZoomLevel) + padding,
-      }
-    })
+    const packPoints = points.map(point => ({
+      x: 0,
+      y: 0,
+      r: getPointRadius(point.properties as PointDatum, config.pointRadius, packingZoomLevel) + padding,
+    }))
     packSiblings(packPoints)
 
     // Create expanded points with relative positions
@@ -1491,19 +1491,19 @@ export class TopoJSONMap<
 
     // Project the target coordinates using the current projection
     const targetPoint = this._projection(coordinates)
-    if (!targetPoint) return
+    if (!targetPoint?.every(isFiniteNumber)) return
 
     // Calculate the center of the viewport
     const centerX = this._width / 2
     const centerY = this._height / 2
 
     // Calculate the scale factor
-    const k = this._initialScale * clampedZoomLevel
+    const k = (this._initialScale ?? this._projection.scale()) * clampedZoomLevel
 
     // Calculate translation to center the target point
     const currentCenter = this._projection.translate()
-    const x = centerX + (currentCenter[0] - targetPoint[0]) * (k / this._initialScale)
-    const y = centerY + (currentCenter[1] - targetPoint[1]) * (k / this._initialScale)
+    const x = centerX + (currentCenter[0] - targetPoint[0]) * clampedZoomLevel
+    const y = centerY + (currentCenter[1] - targetPoint[1]) * clampedZoomLevel
 
     const transform = zoomIdentity.translate(x, y).scale(k)
 
@@ -1538,7 +1538,7 @@ export class TopoJSONMap<
     if (this._expandedCluster) {
       // Store the original cluster to restore it
       const originalCluster = this._expandedCluster.cluster
-      const expandedPointIds = new Set(this._expandedCluster.points.map((p: TopoJSONMapPoint<PointDatum>) => getString(p.properties as PointDatum, this.config.pointId)))
+      const expandedPointIds = new Set(this._expandedCluster.points.map(p => getString(p.properties as PointDatum, this.config.pointId)).filter(isNotNil))
 
       // Convert the original cluster back to GeoJSON format for re-insertion
       // Preserve critical fields: id (for cluster identification), clusterIndex (for re-expansion)
@@ -1593,9 +1593,9 @@ export class TopoJSONMap<
   }
 
   protected _onDestroy (): void {
-    window.cancelAnimationFrame(this._animFrameId)
+    if (this._animFrameId !== undefined) window.cancelAnimationFrame(this._animFrameId)
     this._stopFlowAnimation()
-    window.cancelAnimationFrame(this._collisionDetectionAnimFrameId)
+    if (this._collisionDetectionAnimFrameId !== undefined) window.cancelAnimationFrame(this._collisionDetectionAnimFrameId)
     if (this._zoomEndTimeoutId) {
       clearTimeout(this._zoomEndTimeoutId)
     }

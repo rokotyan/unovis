@@ -26,7 +26,7 @@ export function createNodeSelectionRing (
 
 export function updateNodeSelectionRing<D extends GenericDataRecord> (
   selection: Selection<SVGGElement, unknown, BaseType, unknown>,
-  selectedPoint: LeafletMapPoint<D>,
+  selectedPoint: LeafletMapPoint<D> | null,
   pointData: LeafletMapPoint<D>[],
   config: LeafletMapResolvedConfig<D>,
   leafletMap: L.Map
@@ -35,7 +35,7 @@ export function updateNodeSelectionRing<D extends GenericDataRecord> (
   const pointSelection = selection.select(`.${s.pointSelection}`)
   if (selectedPoint) {
     const isCluster = selectedPoint.isCluster
-    const selectedPointId: string | undefined = getString(selectedPoint.properties as LeafletMapPointDatum<D>, config.pointId)
+    const selectedPointId = getString(selectedPoint.properties as LeafletMapPointDatum<D>, config.pointId)
     const foundPoint = pointData.find(d =>
       isCluster
         ? (d.id === selectedPoint.id)

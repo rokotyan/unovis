@@ -4,7 +4,8 @@ import { polygon, circlePath } from '@/utils/path'
 import { Selection } from 'd3-selection'
 
 // Utils
-import { getNumber, getString, clamp } from '@/utils/data'
+import { getNumber, getString, clamp, isNotNil } from '@/utils/data'
+import { getLatLon } from '@/utils/map'
 import { getColor } from '@/utils/color'
 import { rectIntersect } from '@/utils/misc'
 import { smartTransition } from '@/utils/d3'
@@ -31,10 +32,9 @@ import {
 // Config
 import { TopoJSONMapResolvedConfig } from './config'
 
-export function getLonLat<Datum> (d: Datum, pointLongitude: NumericAccessor<Datum>, pointLatitude: NumericAccessor<Datum>): [number, number] {
-  const lat = getNumber(d, pointLatitude)
-  const lon = getNumber(d, pointLongitude)
-  return [lon, lat]
+export function getLonLat<Datum> (d: Datum, pointLongitude: NumericAccessor<Datum>, pointLatitude: NumericAccessor<Datum>): [number, number] | undefined {
+  const location = getLatLon(d, pointLatitude, pointLongitude)
+  if (location) return [location.lon, location.lat]
 }
 
 export function arc (source?: number[], target?: number[], curvature?: number): string {
@@ -130,7 +130,7 @@ export function collideAreaLabels (
       rect.x < bounds.x || rect.y < bounds.y ||
       rect.x + rect.width > bounds.x + bounds.width || rect.y + rect.height > bounds.y + bounds.height
     )
-    node._labelVisible = Boolean(rect) && !isOutOfBounds && !obstacles.some(o => rectIntersect(rect, o, 0.25))
+    node._labelVisible = !!rect && !isOutOfBounds && !obstacles.some(o => rectIntersect(rect, o, 0.25))
   })
 
   labelNodes.forEach((node1, i) => {
@@ -138,6 +138,7 @@ export function collideAreaLabels (
     if (!node1._labelVisible) return
 
     const label1BoundingRect = labelRects[i]
+    if (!label1BoundingRect) return
 
     for (let j = 0; j < labelNodes.length; j++) {
       if (i === j) continue
@@ -148,6 +149,7 @@ export function collideAreaLabels (
       if (!node2._labelVisible) continue
 
       const label2BoundingRect = labelRects[j]
+      if (!label2BoundingRect) continue
       const intersect = rectIntersect(label1BoundingRect, label2BoundingRect, 0.25)
 
       if (intersect) {
@@ -254,9 +256,9 @@ export function toGeoJSONPoint<D> (
   i: number,
   pointLatitude: NumericAccessor<D>,
   pointLongitude: NumericAccessor<D>
-): PointFeature<D> {
-  const lat = getNumber(d, pointLatitude) as number
-  const lon = getNumber(d, pointLongitude) as number
+): PointFeature<D & Supercluster.AnyProps> | undefined {
+  const coordinates = getLonLat(d, pointLongitude, pointLatitude)
+  if (!coordinates) return
 
   return {
     type: 'Feature',
@@ -266,7 +268,7 @@ export function toGeoJSONPoint<D> (
     },
     geometry: {
       type: 'Point',
-      coordinates: [lon, lat],
+      coordinates,
     },
   }
 }
@@ -275,9 +277,9 @@ export function calculateClusterIndex<A, D, L> (
   data: D[],
   config: TopoJSONMapResolvedConfig<A, D, L>,
   maxClusterZoomLevel = 24
-): Supercluster<D> {
+): Supercluster<D & Supercluster.AnyProps> {
   const { colorMap, pointShape, latitude, longitude, clusteringDistance } = config
-  return new Supercluster<D, Supercluster.AnyProps>({
+  return new Supercluster<D & Supercluster.AnyProps, Supercluster.AnyProps>({
     radius: clusteringDistance,
     maxZoom: maxClusterZoomLevel,
     minZoom: 0,
@@ -300,47 +302,27 @@ export function calculateClusterIndex<A, D, L> (
         acc[key] += clusterPoint[key]
       }
     },
-  }).load(data.map((d, i) => toGeoJSONPoint(d, i, latitude, longitude)))
+  }).load(data.map((d, i) => toGeoJSONPoint(d, i, latitude, longitude)).filter(isNotNil))
 }
 
-/** Supercluster cluster props use snake_case internally */
-/* eslint-disable @typescript-eslint/naming-convention -- matches supercluster API */
-interface SuperclusterClusterProps {
-  point_count?: number;
-  pointCount?: number;
-}
-/* eslint-enable @typescript-eslint/naming-convention */
-
-export function getPointRadius<D> (
-  geoPoint: ClusterFeature<TopoJSONMapClusterDatum<D>> | PointFeature<TopoJSONMapPointDatum<D>>,
-  pointRadius: NumericAccessor<D>,
-  zoomLevel: number
-): number {
-  const isDynamic = !pointRadius
-  const radius = isDynamic
-    ? 1 + 2 * Math.pow(zoomLevel, 0.80)
-    : getNumber(geoPoint.properties as D, pointRadius)
-
-  const isCluster = (geoPoint as ClusterFeature<TopoJSONMapClusterDatum<D>>).properties.cluster
-  const clusterProps = (isCluster ? geoPoint.properties : null) as SuperclusterClusterProps | null
-  const pointCount = clusterProps?.point_count ?? (geoPoint as ClusterFeature<TopoJSONMapClusterDatum<D>>).properties.pointCount ?? 1
-  return (isCluster && isDynamic)
-    ? Math.max(
-      Math.pow(pointCount, 0.35) * radius,
-      radius * 1.1
-    )
+export function getPointRadius<D> (data: D, pointRadius: NumericAccessor<D>, zoomLevel: number, pointCount?: number): number {
+  const radius = pointRadius ? getNumber(data, pointRadius) ?? 0 : 1 + 2 * Math.pow(zoomLevel, 0.80)
+  return pointCount !== undefined && !pointRadius
+    ? Math.max(Math.pow(pointCount, 0.35) * radius, radius * 1.1)
     : radius
 }
 
 export function geoJsonPointToScreenPoint<A, D, L> (
   geoPoint: ClusterFeature<TopoJSONMapClusterDatum<D>> | PointFeature<TopoJSONMapPointDatum<D>>,
   i: number,
-  projection: (coordinates: [number, number]) => [number, number],
+  projection: (coordinates: [number, number]) => [number, number] | null,
   config: TopoJSONMapResolvedConfig<A, D, L>,
   zoomLevel: number
-): TopoJSONMapPoint<D> {
-  const isCluster = (geoPoint.properties as TopoJSONMapClusterDatum<D>).cluster
+): TopoJSONMapPoint<D> | undefined {
+  const clusterProperties = geoPoint.properties as TopoJSONMapClusterDatum<D>
+  const isCluster = Boolean(clusterProperties.cluster)
   const pos = projection(geoPoint.geometry.coordinates as [number, number])
+  if (!pos?.every(Number.isFinite)) return
   const x = pos[0]
   const y = pos[1]
 
@@ -357,7 +339,9 @@ export function geoJsonPointToScreenPoint<A, D, L> (
     (isCluster ? config.clusterColor : config.pointColor) as ColorAccessor<D>
   )
 
-  const radius = getPointRadius(geoPoint, isCluster ? config.clusterRadius : config.pointRadius, zoomLevel)
+  const radius = isCluster
+    ? getPointRadius(clusterProperties, config.clusterRadius, zoomLevel, clusterProperties.pointCount ?? 1)
+    : getPointRadius(geoPoint.properties as D, config.pointRadius, zoomLevel)
   const shape = isCluster
     ? TopoJSONMapPointShape.Circle
     : (getString(geoPoint.properties as D, config.pointShape) as TopoJSONMapPointShape || TopoJSONMapPointShape.Circle)
@@ -370,7 +354,7 @@ export function geoJsonPointToScreenPoint<A, D, L> (
 
   const color = isCluster
     ? pointColor
-    : (isRing ? pointColor : (pointColor ?? biggestDatum?.color))
+    : (isRing ? pointColor : (pointColor ?? biggestDatum?.color ?? null))
 
   const bbox = { x1: x - radius, y1: y - radius, x2: x + radius, y2: y + radius }
   const path = getPointPathData({ x: 0, y: 0 }, radius, shape)
@@ -402,7 +386,7 @@ interface SuperclusterClusterProperties {
 /* eslint-enable @typescript-eslint/naming-convention */
 
 export function getClustersAndPoints<D> (
-  clusterIndex: Supercluster<D>,
+  clusterIndex: Supercluster<D & Supercluster.AnyProps>,
   bounds: [number, number, number, number],
   zoom: number
 ): (ClusterFeature<TopoJSONMapClusterDatum<D>> | PointFeature<D>)[] {
@@ -437,11 +421,11 @@ export function shouldClusterExpand<D> (
   if (!cluster || !cluster.isCluster) return false
 
   const clusterProps = cluster.properties as TopoJSONMapClusterDatum<D>
-  if (!clusterProps.clusterId || !cluster.clusterIndex) return false
+  if (clusterProps.clusterId === undefined || !cluster.clusterIndex) return false
 
   const clusterExpansionZoomLevel = cluster.clusterIndex.getClusterExpansionZoom(clusterProps.clusterId as number)
   return zoomLevel >= maxLevel ||
-        (zoomLevel >= midLevel && (clusterProps.pointCount < 20 || clusterExpansionZoomLevel >= maxClusterZoomLevel))
+        (zoomLevel >= midLevel && ((clusterProps.pointCount ?? Infinity) < 20 || clusterExpansionZoomLevel >= maxClusterZoomLevel))
 }
 
 export interface PackedPoint { dx: number; dy: number; packedRadius: number }
@@ -452,5 +436,5 @@ export function getClusterRadius<D> (expandedCluster: { points: PackedPoint[]; c
   const maxX = max(points.map(d => d.dx + d.packedRadius))
   const minY = min(points.map(d => d.dy - d.packedRadius))
   const maxY = max(points.map(d => d.dy + d.packedRadius))
-  return Math.sqrt((maxX - minX) ** 2 + (maxY - minY) ** 2) * 0.5
+  return Math.sqrt(((maxX ?? 0) - (minX ?? 0)) ** 2 + ((maxY ?? 0) - (minY ?? 0)) ** 2) * 0.5
 }

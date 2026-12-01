@@ -41,26 +41,29 @@ async function getMaplibreWorkerUrl (maplibre: typeof import('maplibre-gl')): Pr
 export function updateTopoJson<T extends GenericDataRecord> (maplibreMap: Map, config: LeafletMapResolvedConfig<T>): void {
   const { topoJSONLayer } = config
 
+  const featureName = topoJSONLayer?.featureName
+  if (!featureName) return
+
   if (topoJSONLayer.sources) {
-    const featureObject = topoJSONLayer.sources?.objects?.[topoJSONLayer.featureName]
+    const featureObject = topoJSONLayer.sources?.objects?.[featureName]
     if (featureObject) {
-      const mapSource = maplibreMap.getSource(topoJSONLayer.featureName) as GeoJSONSource
+      const mapSource = maplibreMap.getSource(featureName) as GeoJSONSource
       const featureCollection = feature(topoJSONLayer.sources, featureObject)
       if (mapSource) {
         mapSource.setData(featureCollection)
       } else {
-        maplibreMap.addSource(topoJSONLayer.featureName, { type: 'geojson', data: featureCollection })
+        maplibreMap.addSource(featureName, { type: 'geojson', data: featureCollection })
       }
     }
   }
 
-  const fillLayer = maplibreMap.getLayer(`${topoJSONLayer.featureName}-area`)
+  const fillLayer = maplibreMap.getLayer(`${featureName}-area`)
   if (topoJSONLayer.fillProperty) {
     if (!fillLayer) {
       maplibreMap.addLayer({
-        id: `${topoJSONLayer.featureName}-area`,
+        id: `${featureName}-area`,
         type: 'fill',
-        source: topoJSONLayer.featureName,
+        source: featureName,
         paint: {
           // eslint-disable-next-line @typescript-eslint/naming-convention
           'fill-antialias': false,
@@ -69,21 +72,21 @@ export function updateTopoJson<T extends GenericDataRecord> (maplibreMap: Map, c
         },
       })
     }
-    maplibreMap.setPaintProperty(`${topoJSONLayer.featureName}-area`, 'fill-color', [
+    maplibreMap.setPaintProperty(`${featureName}-area`, 'fill-color', [
       'case',
       ['!', ['has', topoJSONLayer.fillProperty]],
       'rgba(255, 255, 255, 0)',
       ['get', topoJSONLayer.fillProperty],
     ])
-  } else if (fillLayer) maplibreMap.removeLayer(`${topoJSONLayer.featureName}-area`)
+  } else if (fillLayer) maplibreMap.removeLayer(`${featureName}-area`)
 
-  const strokeLayer = maplibreMap.getLayer(`${topoJSONLayer.featureName}-stroke`)
+  const strokeLayer = maplibreMap.getLayer(`${featureName}-stroke`)
   if (topoJSONLayer.strokeProperty) {
     if (!strokeLayer) {
       maplibreMap.addLayer({
-        id: `${topoJSONLayer.featureName}-stroke`,
+        id: `${featureName}-stroke`,
         type: 'line',
-        source: topoJSONLayer.featureName,
+        source: featureName,
         paint: {
           // eslint-disable-next-line @typescript-eslint/naming-convention
           'line-opacity': topoJSONLayer.strokeOpacity,
@@ -92,29 +95,28 @@ export function updateTopoJson<T extends GenericDataRecord> (maplibreMap: Map, c
         },
       })
     }
-    maplibreMap.setPaintProperty(`${topoJSONLayer.featureName}-stroke`, 'line-color', [
+    maplibreMap.setPaintProperty(`${featureName}-stroke`, 'line-color', [
       'case',
       ['!', ['has', topoJSONLayer.strokeProperty]],
       'rgba(255, 255, 255, 0)',
       ['get', topoJSONLayer.strokeProperty],
     ])
-  } else if (strokeLayer) { maplibreMap.removeLayer(`${topoJSONLayer.featureName}-stroke`) }
+  } else if (strokeLayer) { maplibreMap.removeLayer(`${featureName}-stroke`) }
 }
 
-export async function setupMap<T extends GenericDataRecord> (mapContainer: HTMLElement, config: LeafletMapResolvedConfig<T>): Promise<{
+export interface LeafletMapState {
   leaflet: L.Map;
   layer: L.Layer;
   svgOverlay: Selection<SVGSVGElement, unknown, null, undefined>;
   svgGroup: Selection<SVGGElement, unknown, null, undefined>;
-}> {
+}
+
+export async function setupMap<T extends GenericDataRecord> (mapContainer: HTMLElement, config: LeafletMapResolvedConfig<T>): Promise<LeafletMapState> {
   const { style, renderer, topoJSONLayer } = config
+  if (!style) throw new Error('Unovis | Leaflet Map: Please provide style settings in the map configuration object')
+
   const leaflet = await import('leaflet')
   const L = leaflet.default
-
-  if (!style) {
-    console.error('Unovis | Leaflet Map: Please provide style settings in the map configuration object')
-    return
-  }
 
   const leafletMap = L.map(mapContainer, {
     scrollWheelZoom: renderer === LeafletMapRenderer.Raster, // We define custom scroll event for MapboxGL to enabling smooth zooming
@@ -137,12 +139,11 @@ export async function setupMap<T extends GenericDataRecord> (mapContainer: HTMLE
     leafletMap.attributionControl.addAttribution(attr)
   }
 
-  let layer: L.Layer | (L.Layer & { getMaplibreMap(): Map })
-  let maplibreMap: Map = null
+  let layer: L.Layer
+  let glMap: Map | undefined
 
   switch (renderer) {
-    case LeafletMapRenderer.MapLibre:
-      // eslint-disable-next-line no-case-declarations
+    case LeafletMapRenderer.MapLibre: {
       const maplibre = await import('maplibre-gl')
       // maplibre-gl locates its worker via `import.meta.url`, which bundlers can't reliably follow for a
       //   dependency (webpack ignores it; Vite emits `.mjs` files that stock servers won't run as a module
@@ -155,26 +156,36 @@ export async function setupMap<T extends GenericDataRecord> (mapContainer: HTMLE
           ? await getMaplibreWorkerUrl(maplibre)
           : new URL('./maplibre-gl-worker.js', import.meta.url).href)
       }
-      // eslint-disable-next-line no-case-declarations
       const { getMaplibreGLLayer } = await import('../renderer/mapboxgl-layer')
-      layer = getMaplibreGLLayer(config, L, maplibre)
+      const maplibreLayer = getMaplibreGLLayer(config, L, maplibre)
+      if (!maplibreLayer) {
+        leafletMap.remove()
+        throw new Error('Unovis | Leaflet Map: Could not create the MapLibre layer')
+      }
+
+      layer = maplibreLayer
       layer.addTo(leafletMap)
-      maplibreMap = (layer as ReturnType<typeof getMaplibreGLLayer>).getMaplibreMap?.()
+      glMap = maplibreLayer.getMaplibreMap()
 
       select(mapContainer).on('wheel', (event: WheelEvent) => {
         event.preventDefault()
-        mapboxglWheelEvent(leafletMap, layer as (L.Layer & { getMaplibreMap(): Map }), event)
+        mapboxglWheelEvent(leafletMap, maplibreLayer, event)
       })
       break
+    }
     case LeafletMapRenderer.Raster:
       layer = L.tileLayer(style as string)
       layer.addTo(leafletMap)
       break
+    default:
+      leafletMap.remove()
+      throw new Error('Unovis | Leaflet Map: Unsupported renderer')
   }
   // leaflet-mapbox-gl has a layer positioning issue on far zoom levels which leads to having wrong
   //   map points projection. We constrain the view to prevent that.
   constraintMapView(leafletMap)
 
+  const maplibreMap = glMap
   if (maplibreMap && topoJSONLayer?.sources) {
     const canvas = maplibreMap.getCanvas()
     const canvasSelection = select(canvas).classed(s.mapboxglCanvas, true)

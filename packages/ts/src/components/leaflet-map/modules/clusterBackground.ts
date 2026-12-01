@@ -21,7 +21,7 @@ export function createBackgroundNode (selection: Selection<SVGGElement, unknown,
 
 export function updateBackgroundNode<D extends GenericDataRecord> (
   selection: Selection<SVGGElement, unknown, BaseType, unknown>,
-  expandedCluster: LeafletMapExpandedCluster<D>,
+  expandedCluster: LeafletMapExpandedCluster<D> | null,
   config: LeafletMapResolvedConfig<D>,
   leafletMap: L.Map,
   clusterBackgroundRadius: number

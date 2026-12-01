@@ -34,7 +34,7 @@ export function getMaplibreGLLayer<Datum extends GenericDataRecord> (
   config: LeafletMapResolvedConfig<Datum>,
   leaflet: typeof L,
   maplibre: MaplibreModule
-): L.Layer & { getMaplibreMap(): Map } {
+): (L.Layer & { getMaplibreMap(): Map }) | undefined {
   const { accessToken, style, preserveDrawingBuffer } = config
 
   if (isObject(style) && !(style as MapLibreStyleSpecs).glyphs) {

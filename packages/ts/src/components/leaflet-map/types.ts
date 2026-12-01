@@ -53,12 +53,12 @@ export type LeafletMapPoint<D extends GenericDataRecord> = {
   bbox: { x1: number; x2: number; y1: number; y2: number };
   radius: number;
   path: string;
-  color: string;
+  color: string | null;
   id: number | string;
   properties: LeafletMapPointDatum<D> | LeafletMapClusterDatum<D>;
   donutData: LeafletMapPieDatum[];
   isCluster: boolean;
-  clusterIndex: Supercluster<D, Supercluster.AnyProps>;
+  clusterIndex?: Supercluster<D, Supercluster.AnyProps>;
   clusterPoints?: D[];
   _zIndex: number;
 }

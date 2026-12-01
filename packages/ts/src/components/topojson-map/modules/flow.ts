@@ -1,13 +1,14 @@
 import { GeoProjection } from 'd3-geo'
 
 // Utils
-import { getNumber, getString, isNumber } from '@/utils/data'
+import { getNumber, getString, isObject } from '@/utils/data'
 import { getColor } from '@/utils/color'
 import { MapGraphDataModel } from '@/data-models/map-graph'
+import type { NumericAccessor } from '@/types/accessor'
 // Local types & config
-import { FlowParticle, FlowUpdateContext } from '../types'
+import { FlowParticle, FlowSourcePoint, FlowUpdateContext } from '../types'
 import { TopoJSONMapResolvedConfig } from '../config'
-import { arc } from '../utils'
+import { arc, getLonLat } from '../utils'
 
 import * as s from '../style'
 
@@ -16,7 +17,19 @@ export interface FlowInitContext<AreaDatum, PointDatum, LinkDatum> {
   datamodel: MapGraphDataModel<AreaDatum, PointDatum, LinkDatum>;
   _projection: GeoProjection;
   _flowParticles: FlowParticle[];
-  _sourcePoints: Array<{ x: number; y: number; radius: number; color: string; flowData: LinkDatum }>;
+  _sourcePoints: FlowSourcePoint<LinkDatum>[];
+}
+
+function getFlowEndpoint<AreaDatum, PointDatum, LinkDatum> (
+  link: LinkDatum,
+  latitude: NumericAccessor<LinkDatum>,
+  longitude: NumericAccessor<LinkDatum>,
+  getPoint: (link: LinkDatum) => PointDatum | string | number,
+  config: TopoJSONMapResolvedConfig<AreaDatum, PointDatum, LinkDatum>
+): [number, number] | undefined {
+  if (latitude != null && longitude != null) return getLonLat(link, longitude, latitude)
+  const point = getPoint(link)
+  if (isObject(point)) return getLonLat(point as PointDatum, config.longitude, config.latitude)
 }
 
 export function initFlowFeatures<AreaDatum, PointDatum, LinkDatum> (ctx: FlowInitContext<AreaDatum, PointDatum, LinkDatum>): void {
@@ -32,63 +45,22 @@ export function initFlowFeatures<AreaDatum, PointDatum, LinkDatum> (ctx: FlowIni
 
   // Create source points and flow particles for each link
   rawLinks.forEach((link, i) => {
-    // Try to get coordinates from flow-specific accessors first, then fall back to link endpoints
-    let sourceLon: number
-    let sourceLat: number
-    let targetLon: number
-    let targetLat: number
+    const source = getFlowEndpoint(link, config.sourceLatitude, config.sourceLongitude, config.linkSource, config)
+    if (!source) return
 
-    if (config.sourceLongitude && config.sourceLatitude) {
-      sourceLon = getNumber(link, config.sourceLongitude)
-      sourceLat = getNumber(link, config.sourceLatitude)
-    } else {
-      // Fall back to using linkSource point coordinates
-      const sourcePoint = config.linkSource?.(link)
-      if (typeof sourcePoint === 'object' && sourcePoint !== null) {
-        sourceLon = getNumber(sourcePoint as PointDatum, config.longitude)
-        sourceLat = getNumber(sourcePoint as PointDatum, config.latitude)
-      } else {
-        return // Skip if can't resolve source coordinates
-      }
-    }
-
-    if (config.targetLongitude && config.targetLatitude) {
-      targetLon = getNumber(link, config.targetLongitude)
-      targetLat = getNumber(link, config.targetLatitude)
-    } else {
-      // Fall back to using linkTarget point coordinates
-      const targetPoint = config.linkTarget?.(link)
-      if (typeof targetPoint === 'object' && targetPoint !== null) {
-        targetLon = getNumber(targetPoint as PointDatum, config.longitude)
-        targetLat = getNumber(targetPoint as PointDatum, config.latitude)
-      } else {
-        return // Skip if can't resolve target coordinates
-      }
-    }
-
-    if (!isNumber(sourceLon) || !isNumber(sourceLat) || !isNumber(targetLon) || !isNumber(targetLat)) {
-      return
-    }
-
-    // Create source point
-    const sourcePos = ctx._projection([sourceLon, sourceLat])
-    if (sourcePos) {
-      const sourcePoint = {
-        lat: sourceLat,
-        lon: sourceLon,
-        x: sourcePos[0],
-        y: sourcePos[1],
-        radius: getNumber(link, config.sourcePointRadius),
-        color: getColor(link, config.sourcePointColor, i),
-        flowData: link,
-      }
-      ctx._sourcePoints.push(sourcePoint)
-    }
-
-    // Use the same arc as _renderLinks for flow animation
-    const sourceProj = ctx._projection([sourceLon, sourceLat])
-    const targetProj = ctx._projection([targetLon, targetLat])
-    if (!sourceProj || !targetProj) return
+    // Project the source marker even when there is no valid target.
+    const sourceProj = ctx._projection(source)
+    if (!sourceProj?.every(Number.isFinite)) return
+    ctx._sourcePoints.push({
+      x: sourceProj[0],
+      y: sourceProj[1],
+      radius: getNumber(link, config.sourcePointRadius) ?? 0,
+      color: getColor(link, config.sourcePointColor, i),
+      flowData: link,
+    })
+    const target = getFlowEndpoint(link, config.targetLatitude, config.targetLongitude, config.linkTarget, config)
+    const targetProj = target && ctx._projection(target)
+    if (!target || !targetProj?.every(Number.isFinite)) return
 
     // Generate SVG arc path string using the same arc() function
     const arcPath = arc(sourceProj, targetProj)
@@ -97,8 +69,10 @@ export function initFlowFeatures<AreaDatum, PointDatum, LinkDatum> (ctx: FlowIni
     tempPath.setAttribute('d', arcPath)
     const pathLength = tempPath.getTotalLength()
 
-    const dist = Math.sqrt((targetLat - sourceLat) ** 2 + (targetLon - sourceLon) ** 2)
-    const numParticles = Math.max(1, Math.round(dist * getNumber(link, config.flowParticleDensity)))
+    const dist = Math.sqrt((target[1] - source[1]) ** 2 + (target[0] - source[0]) ** 2)
+    const density = getNumber(link, config.flowParticleDensity)
+    if (!Number.isFinite(density) && density !== null) return
+    const numParticles = Math.max(1, Math.round(dist * (density ?? 0)))
     const velocity = getNumber(link, config.flowParticleSpeed)
     const radius = getNumber(link, config.flowParticleRadius)
     const color = getColor(link, config.flowParticleColor, i)
@@ -109,9 +83,9 @@ export function initFlowFeatures<AreaDatum, PointDatum, LinkDatum> (ctx: FlowIni
       const particle: FlowParticle = {
         x: pt.x,
         y: pt.y,
-        velocity,
-        radius,
-        color,
+        velocity: velocity ?? 0,
+        radius: radius ?? undefined,
+        color: color ?? undefined,
         progress,
         arcPath,
         pathLength,

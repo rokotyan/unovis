@@ -46,8 +46,8 @@ export class PointRenderer {
     this.renderer.setClearColor(0x00000000, 0)
     this.renderer.clear()
 
+    this.rendererCanvasElement = this.renderer.domElement
     if (!canvas) {
-      this.rendererCanvasElement = this.renderer.domElement
       this.rendererCanvasElement.style.position = 'absolute'
       this.rendererCanvasElement.style.top = '0'
       this.containerNode.appendChild(this.rendererCanvasElement)

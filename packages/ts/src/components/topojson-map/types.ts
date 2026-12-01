@@ -74,6 +74,8 @@ export interface FlowParticle {
   pathLength?: number;
 }
 
+export type FlowSourcePoint<LinkDatum> = { x: number; y: number; radius: number; color: string | null; flowData: LinkDatum }
+
 export type FlowUpdateContext = {
   _flowParticles: FlowParticle[];
   _currentZoomLevel: number | undefined;
@@ -121,7 +123,7 @@ export type TopoJSONMapPoint<D> = {
   bbox: { x1: number; x2: number; y1: number; y2: number };
   radius: number;
   path: string;
-  color: string;
+  color: string | null;
   id: number | string;
   properties: TopoJSONMapPointDatum<D> | TopoJSONMapClusterDatum<D>;
   donutData: TopoJSONMapPieDatum[];
@@ -132,7 +134,7 @@ export type TopoJSONMapPoint<D> = {
 
 export type ExpandedClusterPoint<PointDatum> = TopoJSONMapPoint<PointDatum> & {
   expandedClusterPoint?: TopoJSONMapPoint<PointDatum>;
-  clusterColor?: string;
+  clusterColor?: string | null;
   dx?: number;
   dy?: number;
   packedRadius?: number;
