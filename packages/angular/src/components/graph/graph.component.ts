@@ -13,6 +13,7 @@ import {
   GraphDagreLayoutSetting,
   GraphElkLayoutSettings,
   GraphNode,
+  GraphElkShape,
   GraphLinkStyle,
   GraphLinkArrowStyle,
   GraphCircleLabel,
@@ -22,7 +23,6 @@ import {
   GraphPanelConfig,
 } from '@unovis/ts/components/graph/types'
 import { StringAccessor, GenericAccessor, NumericAccessor, ColorAccessor, BooleanAccessor } from '@unovis/ts/types/accessor'
-import { ElkShape } from 'elkjs'
 import type { CurveFunction } from '@unovis/ts/types/curve'
 import { TrimMode, FitMode } from '@unovis/ts/types/text'
 import type { GraphDataModel } from '@unovis/ts/data-models/graph'
@@ -196,7 +196,7 @@ export class VisGraphComponent<N extends GraphInputNode, L extends GraphInputLin
    * This enables you to provide custom node dimensions (through the `width` and `height` properties)
    * and coordinates (through the `x` and `y` properties) if needed.
    * Default: `undefined` */
-  @Input() layoutElkGetNodeShape?: (d: GraphNode<N, L>, i: number) => ElkShape
+  @Input() layoutElkGetNodeShape?: (d: GraphNode<N, L>, i: number) => GraphElkShape
 
   /** Link width accessor function ot constant value. Default: `1` */
   @Input() linkWidth?: NumericAccessor<L>
@@ -428,10 +428,10 @@ export class VisGraphComponent<N extends GraphInputNode, L extends GraphInputLin
 
   /** Determines whether the component should update when new data is provided.
    * This function takes the previous and new data as parameters and returns a boolean
-   * indicating whether the update should proceed. Useful for fine-grained control over
+   * indicating whether the update should proceed. The previous data is undefined before the first update. Useful for fine-grained control over
    * update behavior when your data has a complex nested structure.
    * By default the `isEqual` function from Unovis will be used to do the comparison. */
-  @Input() shouldDataUpdate?: (prevData: GraphInputData<N, L>, nextData: GraphInputData<N, L>, datamodel: GraphDataModel<N, L, GraphNode<N, L>, GraphLink<N, L>>) => boolean
+  @Input() shouldDataUpdate?: (prevData: GraphInputData<N, L> | undefined, nextData: GraphInputData<N, L>, datamodel: GraphDataModel<N, L, GraphNode<N, L>, GraphLink<N, L>>) => boolean
   @Input() data: { nodes: N[]; links?: L[] }
 
   component: Graph<N, L> | undefined
