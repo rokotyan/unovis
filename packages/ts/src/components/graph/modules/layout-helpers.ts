@@ -1,5 +1,4 @@
 // Types
-import type { ElkNode } from 'elkjs/lib/elk.bundled.js'
 import { GraphInputLink, GraphInputNode } from '@/types/graph'
 import { GenericAccessor } from '@/types/accessor'
 
@@ -7,7 +6,7 @@ import { GenericAccessor } from '@/types/accessor'
 import { getValue, isPlainObject, merge } from '@/utils/data'
 
 // Local Types
-import { GraphNode, GraphElkLayoutSettings } from '../types'
+import { GraphNode, GraphElkLayoutSettings, GraphElkShape } from '../types'
 
 export const DEFAULT_ELK_SETTINGS = {
   hierarchyHandling: 'INCLUDE_CHILDREN',
@@ -35,7 +34,7 @@ export function positionNonConnectedNodes<N extends GraphInputNode, L extends Gr
 
 export type GraphElkHierarchyNode<N extends GraphInputNode, L extends GraphInputLink> = {
   id: string;
-  children: GraphNode<N, L>[] | GraphElkHierarchyNode<N, L>;
+  children: (GraphNode<N, L> | GraphElkHierarchyNode<N, L>)[];
   layoutOptions: GraphElkLayoutSettings;
 }
 
@@ -66,9 +65,19 @@ export function toElkHierarchy<N extends GraphInputNode, L extends GraphInputLin
   return hierarchyNode
 }
 
-export function adjustElkHierarchyCoordinates (node: ElkNode): void {
-  const parentX = node.x
-  const parentY = node.y
+type ElkPoint = { x: number; y: number }
+
+interface ElkHierarchyGeometry extends GraphElkShape {
+  edges?: {
+    sections?: { startPoint: ElkPoint; endPoint: ElkPoint; bendPoints?: ElkPoint[] }[];
+    labels?: GraphElkShape[];
+  }[];
+  children?: ElkHierarchyGeometry[];
+}
+
+export function adjustElkHierarchyCoordinates (node: ElkHierarchyGeometry): void {
+  const parentX = node.x ?? 0
+  const parentY = node.y ?? 0
 
   node.edges?.forEach(edge => {
     edge.sections?.forEach(section => {
@@ -83,14 +92,14 @@ export function adjustElkHierarchyCoordinates (node: ElkNode): void {
     })
 
     edge.labels?.forEach(label => {
-      label.x += parentX
-      label.y += parentY
+      label.x = (label.x ?? 0) + parentX
+      label.y = (label.y ?? 0) + parentY
     })
   })
 
   node.children?.forEach(child => {
-    child.x += parentX
-    child.y += parentY
+    child.x = (child.x ?? 0) + parentX
+    child.y = (child.y ?? 0) + parentY
     adjustElkHierarchyCoordinates(child)
   })
 }

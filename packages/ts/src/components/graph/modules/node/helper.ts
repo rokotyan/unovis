@@ -9,7 +9,7 @@ import { GraphInputLink, GraphInputNode } from '@/types/graph'
 
 // Utils
 import { scoreRectPath } from '@/utils/path'
-import { isEmpty, isNil, getNumber, getString } from '@/utils/data'
+import { isEmpty, isFiniteNumber, isNumber, getNumber, getString } from '@/utils/data'
 import { getColor, getHexValue, hexToBrightness } from '@/utils/color'
 
 // Local Types
@@ -48,13 +48,13 @@ export function arcTween<N extends GraphInputNode, L extends GraphInputLink> (
     endAngle: 2 * Math.PI * (getNumber(d, nodeGaugeValue, d._index) ?? 0) / 100,
     nodeIndex: d._index,
     nodeSize: getNodeSize(d, nodeSize, d._index),
-    borderWidth: getNumber(d, nodeStrokeWidth, d._index),
+    borderWidth: getNumber(d, nodeStrokeWidth, d._index) ?? 0,
   })
   el._animState = i(0)
 
   return (t: number): string => {
     el._animState = i(t)
-    return arcConstructor(el._animState)
+    return arcConstructor(el._animState) ?? ''
   }
 }
 
@@ -125,15 +125,17 @@ export function setLabelRect<T, K extends BaseType, L> (
 }
 
 export function getX (node: GraphNode): number {
-  return node._state && !isNil(node._state.fx) ? node._state.fx : node.x
+  const x = node._state?.fx ?? node.x
+  return isFiniteNumber(x) ? x : 0
 }
 
 export function getY (node: GraphNode): number {
-  return node._state && !isNil(node._state.fy) ? node._state.fy : node.y
+  const y = node._state?.fy ?? node.y
+  return isFiniteNumber(y) ? y : 0
 }
 
 export function configuredNodeSize<T> (nodeSizeAccessor: NumericAccessor<T>): number {
-  return typeof nodeSizeAccessor === 'number' ? nodeSizeAccessor : NODE_SIZE
+  return isNumber(nodeSizeAccessor) ? nodeSizeAccessor : NODE_SIZE
 }
 
 export function getMaxNodeSize<T> (data: T[], nodeSize: NumericAccessor<T>): number {
@@ -144,27 +146,27 @@ export function getAverageNodeSize<T> (data: T[], nodeSize: NumericAccessor<T>):
   return mean(data || [], (d, i) => getNodeSize(d, nodeSize, i)) || NODE_SIZE
 }
 
-export function getSideLabelTextColor (label: GraphCircleLabel, context: SVGElement): string {
+export function getSideLabelTextColor (label: GraphCircleLabel, context: SVGElement): string | null {
   if (!label.color) return null
 
   const hex = getHexValue(label.color, context)
-  const brightness = hexToBrightness(hex)
+  const brightness = hexToBrightness(hex ?? '')
   return brightness > 0.65 ? 'var(--vis-graph-node-side-label-fill-color-dark)' : 'var(--vis-graph-node-side-label-fill-color-bright)'
 }
 
-export function getNodeColor<T> (d: T, colorAccessor: ColorAccessor<T>, index: number): string {
+export function getNodeColor<T> (d: T, colorAccessor: ColorAccessor<T>, index: number): string | null {
   return getColor(d, colorAccessor, index, undefined, { dontFallbackToCssVar: true }) ?? null
 }
 
-export function getNodeIconColor<T> (d: T, colorAccessor: ColorAccessor<T>, index: number, context: SVGElement): string {
+export function getNodeIconColor<T> (d: T, colorAccessor: ColorAccessor<T>, index: number, context: SVGElement): string | null {
   const nodeColor = getNodeColor(d, colorAccessor, index)
   if (!nodeColor) return null
 
   const hex = getHexValue(nodeColor, context)
-  const brightness = hexToBrightness(hex)
+  const brightness = hexToBrightness(hex ?? '')
   return brightness > 0.65 ? 'var(--vis-graph-node-icon-fill-color-dark)' : 'var(--vis-graph-node-icon-fill-color-bright)'
 }
 
-export function isInternalHref (str: string): boolean {
-  return /^#[^]+/.test(str)
+export function isInternalHref (str: string | null | undefined): boolean {
+  return !!str && /^#[^]+/.test(str)
 }

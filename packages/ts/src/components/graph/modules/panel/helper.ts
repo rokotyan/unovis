@@ -26,7 +26,7 @@ export const DEFAULT_LABEL_MARGIN = 16
 export const OUTLINE_SELECTION_PADDING = 5
 export const DEFAULT_SIDE_LABEL_SIZE = 25
 
-export function getPanelPadding (padding: number | Spacing | undefined): Spacing {
+export function getPanelPadding (padding: number | Spacing | undefined): Required<Spacing> {
   const isPaddingAnObject = isPlainObject(padding)
   return {
     left: (isPaddingAnObject ? (padding as Spacing).left : (padding as number)) ?? DEFAULT_PADDING,
@@ -40,7 +40,12 @@ export function initPanels (panelsConfig: GraphPanelConfig[] | undefined): Graph
   const panels = (panelsConfig ?? []).map(p => ({
     ...p,
     _padding: getPanelPadding(p.padding),
-  })) as GraphPanel[]
+    _numNodes: 0,
+    _x: 0,
+    _y: 0,
+    _width: 0,
+    _height: 0,
+  }))
 
   return panels
 }
@@ -72,7 +77,7 @@ export function setPanelBBox<N extends GraphInputNode, L extends GraphInputLink>
   const labelApprxHeight = 40
   const labelApprxWidth = 110
   const labelMargin = 10
-  let box: { x1: number; x2: number; y1: number; y2: number }
+  let box: { x1: number; x2: number; y1: number; y2: number } | undefined
 
   selection.each((d, i) => {
     const nodeSize = getNodeSize(d, nodeSizeAccessor, i)
@@ -99,6 +104,8 @@ export function setPanelBBox<N extends GraphInputNode, L extends GraphInputLink>
       if (box.y2 < coords.y2) box.y2 = coords.y2
     }
   })
+
+  if (!box) return
 
   panelConfig._x = box.x1 - panelConfig._padding.left
   panelConfig._y = box.y1 - panelConfig._padding.top

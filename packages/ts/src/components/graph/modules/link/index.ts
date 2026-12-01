@@ -69,7 +69,7 @@ export function updateLinksPartial<N extends GraphInputNode, L extends GraphInpu
   config: GraphResolvedConfig<N, L>,
   scale: number
 ): void {
-  const isGreyedOut = (d: GraphLink<N, L>, i: number): boolean => getBoolean(d, config.linkDisabled, i) || d._state.greyout
+  const isGreyedOut = (d: GraphLink<N, L>, i: number): boolean => !!(getBoolean(d, config.linkDisabled, i) || d._state.greyout)
   selection
     .classed(linkSelectors.greyedOutLink, (d, i) => isGreyedOut(d, i))
 
@@ -95,7 +95,7 @@ export function updateLinkLines<N extends GraphInputNode, L extends GraphInputLi
   config: GraphResolvedConfig<N, L>,
   duration: number,
   scale = 1,
-  getLinkArrowDefId: (arrow: GraphLinkArrowStyle | undefined) => string,
+  getLinkArrowDefId: (arrow: GraphLinkArrowStyle) => string,
   linkPathLengthMap: Map<string, number>
 ): Selection<SVGGElement, GraphLink<N, L>, SVGGElement, unknown> {
   const lineGenerator = config.linkCurve ? line().curve(config.linkCurve) : undefined
@@ -125,9 +125,10 @@ export function updateLinkLines<N extends GraphInputNode, L extends GraphInputLi
     const cp2y = y1 + (y2 - y1) * 1.0 * curvature
 
     const pathData = lineGenerator
-      ? lineGenerator([[x1, y1], [cp1x, cp1y], [cp2x, cp2y], [x2, y2]])
+      ? lineGenerator([[x1, y1], [cp1x, cp1y], [cp2x, cp2y], [x2, y2]]) ?? ''
       : `M${x1},${y1} C${cp1x},${cp1y} ${cp2x},${cp2y} ${x2},${y2}`
     const linkPathElement = linkSupport.attr('d', pathData).node()
+    if (!linkPathElement) return
     const cachedLinkPathLength = linkPathLengthMap.get(pathData)
     const pathLength = cachedLinkPathLength ?? linkPathElement.getTotalLength()
     if (!cachedLinkPathLength) linkPathLengthMap.set(pathData, pathLength)
@@ -192,7 +193,7 @@ export function updateLinks<N extends GraphInputNode, L extends GraphInputLink> 
   config: GraphResolvedConfig<N, L>,
   duration: number,
   scale = 1,
-  getLinkArrowDefId: (arrow: GraphLinkArrowStyle | undefined) => string,
+  getLinkArrowDefId: (arrow: GraphLinkArrowStyle) => string,
   linkPathLengthMap: Map<string, number>
 ): void {
   const { linkStyle, linkFlow, linkLabel, linkLabelShiftFromCenter } = config
@@ -214,12 +215,13 @@ export function updateLinks<N extends GraphInputNode, L extends GraphInputLink> 
     const flowGroup = linkGroup.select(`.${linkSelectors.flowGroup}`)
     const linkSupport = linkGroup.select<SVGPathElement>(`.${linkSelectors.linkSupport}`)
     const linkPathElement = linkSupport.node()
+    if (!linkPathElement) return
     const linkColor = getLinkColor(d, config)
     const linkShiftTransform = getLinkShiftTransform(d, config.linkNeighborSpacing)
     const linkLabelData = ensureArray(
       getValue<GraphLink<N, L>, GraphCircleLabel | GraphCircleLabel[]>(d, linkLabel, d._indexGlobal)
     )
-    const linkFlowParticleSize = getNumber(d, config.linkFlowParticleSize, d._indexGlobal)
+    const linkFlowParticleSize = getNumber(d, config.linkFlowParticleSize, d._indexGlobal) ?? 0
 
     // Particle Flow
     flowGroup
@@ -239,7 +241,7 @@ export function updateLinks<N extends GraphInputNode, L extends GraphInputLink> 
     const linkLabelsDataPrepared = linkLabelData.map((linkLabelDatum) => {
       const text = linkLabelDatum.text?.toString() || ''
       const shouldRenderUseElement = isInternalHref(text)
-      const fontSizePx = toPx(linkLabelDatum.fontSize) ?? getCSSVariableValueInPixels('var(--vis-graph-link-label-font-size)', linkGroup.node())
+      const fontSizePx = toPx(linkLabelDatum.fontSize) ?? getCSSVariableValueInPixels('var(--vis-graph-link-label-font-size)', element)
       const shouldBeRenderedAsCircle = text.length <= 2 || shouldRenderUseElement
       const paddingVertical = 4
       const paddingHorizontal = shouldBeRenderedAsCircle ? paddingVertical : 8
@@ -280,7 +282,9 @@ export function updateLinks<N extends GraphInputNode, L extends GraphInputLink> 
     const linkLabelGroupsMerged = linkLabelGroups.merge(linkLabelGroupsEnter)
     const linkLabelMargin = 1
     let linkLabelShiftCumulative = -sum(linkLabelsDataPrepared, d => d._backgroundWidth + linkLabelMargin) / 2 // Centering the labels
-    const cachedLinkPathLength = linkPathLengthMap.get(linkPathElement.getAttribute('d'))
+    const pathData = linkPathElement.getAttribute('d')
+    if (!pathData) return
+    const cachedLinkPathLength = linkPathLengthMap.get(pathData)
     const pathLength = cachedLinkPathLength ?? linkPathElement.getTotalLength()
     const linkArrowStyle = getLinkArrowStyle(d, config)
     linkLabelGroupsMerged.each((linkLabelDatum, i, elements) => {
@@ -382,16 +386,19 @@ export function animateLinkFlow<N extends GraphInputNode, L extends GraphInputLi
     const flowGroup = linkGroup.select(`.${linkSelectors.flowGroup}`)
 
     const linkPathElement = linkGroup.select<SVGPathElement>(`.${linkSelectors.link}`).node()
-    const cachedLinkPathLength = linkPathLengthMap.get(linkPathElement.getAttribute('d'))
+    if (!linkPathElement) return
+    const pathData = linkPathElement.getAttribute('d')
+    if (!pathData) return
+    const cachedLinkPathLength = linkPathLengthMap.get(pathData)
     const pathLength = cachedLinkPathLength ?? linkPathElement.getTotalLength()
 
     if (!getBoolean(d, linkFlow, d._indexGlobal) || !pathLength) return
-    const t = d._state.flowAnimDistanceRelative
-    const circles = flowGroup.selectAll(`.${linkSelectors.flowCircle}`)
+    const t = d._state.flowAnimDistanceRelative ?? 0
+    const circles = flowGroup.selectAll<SVGCircleElement, number>(`.${linkSelectors.flowCircle}`)
 
     circles
       .attr('transform', index => {
-        const tt = (t + (+index) / (circles.size() - 1)) % 1
+        const tt = (t + index / Math.max(1, circles.size() - 1)) % 1
         const p = linkPathElement.getPointAtLength(tt * pathLength)
         return `translate(${p.x}, ${p.y})`
       })
@@ -409,7 +416,7 @@ export function zoomLinks<N extends GraphInputNode, L extends GraphInputLink> (
     .style('opacity', scale < ZoomLevel.Level2 ? 0 : 1)
 
   selection.each((l, i, els) => {
-    const r = getNumber(l, config.linkFlowParticleSize, l._indexGlobal) / Math.sqrt(scale)
+    const r = (getNumber(l, config.linkFlowParticleSize, l._indexGlobal) ?? 0) / Math.sqrt(scale)
     select(els[i]).selectAll(`.${linkSelectors.flowCircle}`).attr('r', r)
   })
 

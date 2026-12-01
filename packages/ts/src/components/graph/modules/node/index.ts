@@ -46,8 +46,8 @@ import * as nodeSelectors from './style'
 const SIDE_LABEL_DEFAULT_RADIUS = 10
 
 export interface GraphNodeSVGGElement extends SVGGElement {
-  nodeShape?: string;
-  nodeIcon?: string;
+  nodeShape?: string | null;
+  nodeIcon?: string | null;
 }
 
 export function createNodes<N extends GraphInputNode, L extends GraphInputLink> (
@@ -127,7 +127,7 @@ export function updateNodesPartial<N extends GraphInputNode, L extends GraphInpu
       nodeSelectionOutline.classed(nodeSelectors.nodeSelectionActive, d._state.selected || d._state.brushed)
 
       group.selectAll<SVGTextElement, GraphCircleLabel>(`.${nodeSelectors.sideLabel}`)
-        .style('fill', (l) => isGreyout ? null : getSideLabelTextColor(l, selection.node()))
+        .style('fill', (l) => isGreyout ? null : getSideLabelTextColor(l, elements[0]))
 
       group.selectAll<SVGRectElement, GraphCircleLabel>(`.${nodeSelectors.sideLabelBackground}`)
         .style('fill', (l) => isGreyout ? null : l.color)
@@ -167,7 +167,7 @@ function getNodeLabelTextBlock<N extends GraphInputNode, L extends GraphInputLin
 
   const shouldWrap = getValue(d, accessors.fitMode, d._index) === FitMode.Wrap
   const visibleText = (!shouldWrap && !forceExpanded && getBoolean(d, accessors.trim, d._index))
-    ? trimString(text, getNumber(d, accessors.trimLength, d._index), getValue(d, accessors.trimMode as TrimMode, d._index))
+    ? trimString(text, getNumber(d, accessors.trimLength, d._index) ?? undefined, getValue(d, accessors.trimMode as TrimMode, d._index) ?? undefined)
     : text
 
   return {
@@ -214,7 +214,9 @@ function renderNodeLabels<N extends GraphInputNode, L extends GraphInputLink> (
   ].filter(Boolean) as UnovisText[]
 
   const labelTextSelection = label.select<SVGTextElement>(`.${nodeSelectors.labelText}`)
-  if (blocks.length) renderTextToSvgTextElement(labelTextSelection.node(), blocks, {})
+  const labelTextElement = labelTextSelection.node()
+  if (!labelTextElement) return
+  if (blocks.length) renderTextToSvgTextElement(labelTextElement, blocks, {})
   else labelTextSelection.text('')
 }
 
@@ -236,7 +238,7 @@ export function updateNodes<N extends GraphInputNode, L extends GraphInputLink, 
   if (config.nodeUpdateCustomRenderFunction) {
     selection.each((d, i, elements) => {
       const g = select<SVGGElement, GraphNode<N, L>>(elements[i])
-      config.nodeUpdateCustomRenderFunction(d, g, config, duration, scale)
+      config.nodeUpdateCustomRenderFunction?.(d, g, config, duration, scale)
     })
 
     updateNodesPartial(selection, config, duration, scale)
@@ -272,8 +274,8 @@ export function updateNodes<N extends GraphInputNode, L extends GraphInputLink, 
     const nodeSelectionOutline = group.select<SVGGElement>(`.${nodeSelectors.nodeSelection}`)
     const nodeSizeValue = getNodeSize(d, nodeSize, d._index)
     const arcGenerator = arc<GraphNodeAnimationState>()
-      .innerRadius(state => state.nodeSize / 2 - state.borderWidth / 2)
-      .outerRadius(state => state.nodeSize / 2 + state.borderWidth / 2)
+      .innerRadius(state => ((state.nodeSize ?? 0) - (state.borderWidth ?? 0)) / 2)
+      .outerRadius(state => ((state.nodeSize ?? 0) + (state.borderWidth ?? 0)) / 2)
       .startAngle(0 * (Math.PI / 180))
       // eslint-disable-next-line dot-notation
       .endAngle(a => a['endAngle'])
@@ -316,7 +318,7 @@ export function updateNodes<N extends GraphInputNode, L extends GraphInputLink, 
           case GraphNodeShape.Hexagon: return polyTween(d, config, polygon, arr[j])
           case GraphNodeShape.Square: return polyTween(d, config, polygon, arr[j])
           case GraphNodeShape.Triangle: return polyTween(d, config, polygon, arr[j])
-          default: return null
+          default: return () => ''
         }
       })
 
@@ -327,7 +329,7 @@ export function updateNodes<N extends GraphInputNode, L extends GraphInputLink, 
     const prevNodeIconValue = groupElement.nodeIcon
     const nodeIconValue = getString(d, nodeIcon, d._index)
     const nodeIconSizeValue = getNumber(d, nodeIconSize, d._index) ?? 2.5 * Math.sqrt(nodeSizeValue)
-    const nodeIconColor = getNodeIconColor(d, nodeFill, d._index, selection.node())
+    const nodeIconColor = getNodeIconColor(d, nodeFill, d._index, elements[0])
     const shouldRenderUseElement = isInternalHref(nodeIconValue)
 
     if (prevNodeIconValue !== nodeIconValue) {
@@ -351,7 +353,7 @@ export function updateNodes<N extends GraphInputNode, L extends GraphInputLink, 
         .style('font-size', `${nodeIconSizeValue}px`)
         .attr('dy', '0.1em')
         .style('fill', nodeIconColor)
-        .html(nodeIconValue)
+        .html(nodeIconValue ?? null)
     }
 
     // Side Labels
@@ -371,7 +373,7 @@ export function updateNodes<N extends GraphInputNode, L extends GraphInputLink, 
     // Side label text
     sideLabelsUpdate.select(`.${nodeSelectors.sideLabel}`).html(d => d.text)
       .attr('dy', '0.1em')
-      .style('fill', l => l.textColor ?? getSideLabelTextColor(l, selection.node()))
+      .style('fill', l => l.textColor ?? getSideLabelTextColor(l, elements[0]))
       .style('font-size', l => l.fontSize ?? `${(2 + (l.radius ?? SIDE_LABEL_DEFAULT_RADIUS)) / Math.pow(l.text.toString().length, 0.3)}px`)
       // Side label circle background
     sideLabelsUpdate.select(`.${nodeSelectors.sideLabelBackground}`)
@@ -412,7 +414,7 @@ export function updateNodes<N extends GraphInputNode, L extends GraphInputLink, 
     if (scale >= ZoomLevel.Level3) setLabelRect(label, nodeSelectors.labelText)
 
     // Bottom Icon
-    bottomIcon.html(getString(d, nodeBottomIcon, d._index))
+    bottomIcon.html(getString(d, nodeBottomIcon, d._index) ?? null)
       .attr('transform', `translate(0, ${nodeHeight / 2})`)
   })
 
@@ -442,7 +444,7 @@ export function removeNodes<N extends GraphInputNode, L extends GraphInputLink> 
   if (config.nodeExitCustomRenderFunction) {
     selection.each((d, i, elements) => {
       const g = select<SVGGElement, GraphNode<N, L>>(elements[i])
-      config.nodeExitCustomRenderFunction(d, g, config, duration, scale)
+      config.nodeExitCustomRenderFunction?.(d, g, config, duration, scale)
     })
   }
 }

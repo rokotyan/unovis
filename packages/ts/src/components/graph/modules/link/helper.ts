@@ -40,7 +40,7 @@ export function getLinkStrokeWidth<N extends GraphInputNode, L extends GraphInpu
   config: GraphResolvedConfig<N, L>
 ): number {
   const m = getNumber(d, config.linkWidth, d._indexGlobal)
-  return m / Math.pow(scale, 0.5)
+  return (m ?? 0) / Math.pow(scale, 0.5)
 }
 
 export function getLinkBandWidth<N extends GraphInputNode, L extends GraphInputLink> (
@@ -51,11 +51,11 @@ export function getLinkBandWidth<N extends GraphInputNode, L extends GraphInputL
   const { nodeSize, linkBandWidth } = config
   const sourceNodeSize = getNumber(d.source, nodeSize, d.source._index)
   const targetNodeSize = getNumber(d.target, nodeSize, d.target._index)
-  const minNodeSize = Math.min(sourceNodeSize, targetNodeSize)
-  return Math.min(minNodeSize, getNumber(d, linkBandWidth, d._indexGlobal) / Math.pow(scale || 1, 0.5)) || 0
+  const minNodeSize = Math.min(sourceNodeSize ?? 0, targetNodeSize ?? 0)
+  return Math.min(minNodeSize, (getNumber(d, linkBandWidth, d._indexGlobal) ?? 0) / Math.pow(scale || 1, 0.5)) || 0
 }
 
-export function getLinkColor<N extends GraphInputNode, L extends GraphInputLink> (link: GraphLink<N, L>, config: GraphResolvedConfig<N, L>): string {
+export function getLinkColor<N extends GraphInputNode, L extends GraphInputLink> (link: GraphLink<N, L>, config: GraphResolvedConfig<N, L>): string | null {
   const { linkStroke } = config
   const c = getColor(link, linkStroke, link._indexGlobal, undefined, { dontFallbackToCssVar: true }) ?? 'var(--vis-graph-link-stroke-color)'
   return c || null
@@ -80,10 +80,11 @@ export function getDoubleArrowPath (): string {
   return `M${-LINK_MARKER_WIDTH / 2},0 L${LINK_MARKER_WIDTH / 2},${-LINK_MARKER_HEIGHT / 2} L${LINK_MARKER_WIDTH * 1.5},0 L${LINK_MARKER_WIDTH / 2},${LINK_MARKER_HEIGHT / 2} Z`
 }
 
-export function getLinkLabelTextColor (label: GraphCircleLabel): string {
+export function getLinkLabelTextColor (label: GraphCircleLabel): string | null {
   if (!label.color) return null
 
-  const hex = color(label.color).hex()
+  const hex = color(label.color)?.hex()
+  if (!hex) return null
   const brightness = hexToBrightness(hex)
   return brightness > 0.65 ? 'var(--vis-graph-link-label-text-color-dark)' : 'var(--vis-graph-link-label-text-color-bright)'
 }

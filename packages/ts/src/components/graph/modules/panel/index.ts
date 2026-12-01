@@ -92,7 +92,7 @@ export function updatePanels<N extends GraphInputNode, L extends GraphInputLink>
     .style('opacity', d => d.sideIconShape ? 1 : 0)
 
   sideIcon.select(`.${panelSelectors.sideIconSymbol}`)
-    .html(d => d.sideIconSymbol)
+    .html(d => d.sideIconSymbol ?? null)
     .attr('dy', 1)
     .style('fill', d => d.sideIconSymbolColor)
     .style('font-size', d => d.sideIconFontSize ?? ((d.sideIconShapeSize ?? DEFAULT_SIDE_LABEL_SIZE) / 2.5))
@@ -115,7 +115,7 @@ export function updatePanels<N extends GraphInputNode, L extends GraphInputLink>
   panelLabel
     .on('mouseover', (event: MouseEvent, d) => {
       const label = select<SVGGElement, GraphPanel<N, L>>(event.currentTarget as SVGGElement)
-      label.select('text').text(d.label)
+      label.select('text').text(d.label ?? null)
       setLabelRect(label, panelSelectors.labelText)
     })
     .on('mouseleave', (event: MouseEvent, d) => {

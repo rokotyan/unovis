@@ -2,7 +2,6 @@ import { D3BrushEvent } from 'd3-brush'
 import { D3DragEvent } from 'd3-drag'
 import { D3ZoomEvent, ZoomTransform } from 'd3-zoom'
 import { Selection } from 'd3-selection'
-import { ElkShape } from 'elkjs'
 
 // Core
 import type { GraphDataModel } from '@/data-models/graph'
@@ -31,6 +30,7 @@ import {
   GraphPanelConfig,
   GraphForceLayoutSettings,
   GraphElkLayoutSettings,
+  GraphElkShape,
   GraphNodeShape,
   GraphDagreLayoutSetting,
   GraphNode,
@@ -38,6 +38,9 @@ import {
   GraphNodeSelectionHighlightMode,
   GraphFitViewAlignment,
 } from './types'
+
+// Constants
+import { GRAPH_DEFAULT_FORCE_LAYOUT_SETTINGS } from './constants'
 
 export interface GraphConfigInterface<N extends GraphInputNode, L extends GraphInputLink> extends ComponentConfigInterface {
   // Zoom and drag
@@ -141,7 +144,7 @@ export interface GraphConfigInterface<N extends GraphInputNode, L extends GraphI
    * and coordinates (through the `x` and `y` properties) if needed.
    * Default: `undefined`
   */
-  layoutElkGetNodeShape?: (d: GraphNode<N, L>, i: number) => ElkShape;
+  layoutElkGetNodeShape?: (d: GraphNode<N, L>, i: number) => GraphElkShape;
 
   // Links
   /** Link width accessor function ot constant value. Default: `1` */
@@ -322,12 +325,12 @@ export interface GraphConfigInterface<N extends GraphInputNode, L extends GraphI
 
   /** Determines whether the component should update when new data is provided.
    * This function takes the previous and new data as parameters and returns a boolean
-   * indicating whether the update should proceed. Useful for fine-grained control over
+   * indicating whether the update should proceed. The previous data is undefined before the first update. Useful for fine-grained control over
    * update behavior when your data has a complex nested structure.
    * By default the `isEqual` function from Unovis will be used to do the comparison.
    */
   shouldDataUpdate?: (
-    prevData: GraphInputData<N, L>,
+    prevData: GraphInputData<N, L> | undefined,
     nextData: GraphInputData<N, L>,
     datamodel: GraphDataModel<N, L, GraphNode<N, L>, GraphLink<N, L>>
   ) => boolean;
@@ -360,11 +363,7 @@ export const GraphDefaultConfig = defineDefaults<GraphConfigInterface<GraphInput
   layoutParallelNodeSubGroup: (n: GraphInputNode): string => (n as { subgroup: string }).subgroup,
 
   forceLayoutSettings: {
-    linkDistance: 60,
-    linkStrength: 0.45,
-    charge: -500,
-    forceXStrength: 0.15,
-    forceYStrength: 0.25,
+    ...GRAPH_DEFAULT_FORCE_LAYOUT_SETTINGS,
     numIterations: undefined,
     fixNodePositionAfterSimulation: false,
   },
@@ -450,7 +449,7 @@ export const GraphDefaultConfig = defineDefaults<GraphConfigInterface<GraphInput
   onNodeSelectionDrag: undefined,
   onRenderComplete: undefined,
 
-  shouldDataUpdate: (prevData: GraphInputData<GraphInputNode, GraphInputLink>, nextData: GraphInputData<GraphInputNode, GraphInputLink>): boolean => {
+  shouldDataUpdate: (prevData: GraphInputData<GraphInputNode, GraphInputLink> | undefined, nextData: GraphInputData<GraphInputNode, GraphInputLink>): boolean => {
     return !isEqual(prevData, nextData)
   },
 })

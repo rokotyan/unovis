@@ -20,7 +20,7 @@ export function appendShape<T> (
   selection: Selection<SVGGElement, T, BaseType, unknown>,
   shapeAccessor: StringAccessor<T>,
   shapeSelector: string,
-  customShapeSelector: string,
+  customShapeSelector: string | null,
   index?: number,
   insertSelector = ':last-child'
 ): void {
@@ -53,7 +53,7 @@ export function appendShape<T> (
       }
     }
 
-    shapeElement.classed(customShapeSelector, isCustomShape)
+    if (customShapeSelector) shapeElement.classed(customShapeSelector, isCustomShape)
     return shapeElement.attr('class', shapeSelector)
   })
 }
@@ -97,12 +97,12 @@ export function updateShape<T> (
 
   selection.filter('g')
     .filter(() => !isStringSvg(getString(d, shape, index) as GraphNodeShape))
-    .html(sanitizeSvgString(getString(d, shape, index)))
+    .html(sanitizeSvgString(getString(d, shape, index) ?? ''))
 
   selection.filter('g')
     .each((d, i, elements) => {
       const el = select(elements[i])
-      const bBox = el.node().getBBox()
+      const bBox = elements[i].getBBox()
       el.attr('transform', `translate(${-bBox.width / 2},${-bBox.height / 2})`)
     })
 }

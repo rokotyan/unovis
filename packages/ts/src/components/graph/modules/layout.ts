@@ -7,7 +7,21 @@ import type { graphlib, Node } from 'dagre'
 import { GraphDataModel } from '@/data-models/graph'
 
 // Utils
-import { without, clamp, groupBy, unique, sortBy, getString, getNumber, getValue, merge, isFunction, isNil, isArray } from '@/utils/data'
+import {
+  without,
+  clamp,
+  groupBy,
+  unique,
+  sortBy,
+  getString,
+  getNumber,
+  getValue,
+  merge,
+  isFunction,
+  isNil,
+  isArray,
+  isFiniteNumber,
+} from '@/utils/data'
 
 // Types
 import { GraphInputLink, GraphInputNode } from '@/types/graph'
@@ -17,6 +31,9 @@ import { GraphNode, GraphLink, GraphForceSimulationNode } from '../types'
 
 // Config
 import { GraphResolvedConfig } from '../config'
+
+// Constants
+import { GRAPH_DEFAULT_FORCE_LAYOUT_SETTINGS } from '../constants'
 
 // Helpers
 import { getMaxNodeSize, configuredNodeSize, getNodeSize, getAverageNodeSize } from './node/helper'
@@ -60,9 +77,9 @@ export function applyLayoutCircular<N extends GraphInputNode, L extends GraphInp
   // Handle non-connected nodes
   if (layoutNonConnectedAside) {
     const maxSize = getMaxNodeSize(nonConnectedNodes, nodeSize)
-    const maxY = max<number>(connectedNodes.map(d => d.y))
-    const maxX = max<number>(connectedNodes.map(d => d.x))
-    const minX = min<number>(connectedNodes.map(d => d.x))
+    const maxY = max(connectedNodes, d => d.y) ?? 0
+    const maxX = max(connectedNodes, d => d.x) ?? 0
+    const minX = min(connectedNodes, d => d.x) ?? 0
     const graphWidth = maxX - minX
     positionNonConnectedNodes(nonConnectedNodes, maxY + maxSize * 3, maxSize * 2.25, Math.max(graphWidth, width), minX)
   }
@@ -88,11 +105,11 @@ export function applyLayoutParallel<N extends GraphInputNode, L extends GraphInp
   // Handle connected nodes
   const layoutNodes = layoutNonConnectedAside ? connectedNodes : nodes
   const groupNames = unique(layoutNodes.map(d => getString(d, layoutNodeGroup, d._index)))
-  const groupNamesSorted: string[] = sortBy(groupNames, d => layoutGroupOrder.indexOf(d))
+  const groupNamesSorted = sortBy(groupNames, d => isNil(d) ? -1 : layoutGroupOrder.indexOf(d))
 
   const groups = groupNamesSorted.map(groupName => {
     const groupNodes = layoutNodes.filter(d => getString(d, layoutNodeGroup, d._index) === groupName)
-    const groupedBySubgroup = groupBy(groupNodes, d => getString(d, layoutParallelNodeSubGroup, d._index))
+    const groupedBySubgroup = groupBy(groupNodes, d => String(getString(d, layoutParallelNodeSubGroup, d._index)))
     const subgroups = Object.keys(groupedBySubgroup).map(name => ({
       nodes: groupedBySubgroup[name],
       name,
@@ -129,7 +146,7 @@ export function applyLayoutParallel<N extends GraphInputNode, L extends GraphInp
     })
   }
 
-  const maxN = max(groups, d => d.nodes?.length)
+  const maxN = max(groups, d => d.nodes.length) ?? 1
   const labelApprxHeight = 40
   const labelMargin = 10
   const subgroupSpacing = layoutParallelSubGroupSpacing ?? 0
@@ -192,7 +209,7 @@ export function applyLayoutParallel<N extends GraphInputNode, L extends GraphInp
       // Center group horizontally
       group.subgroups.forEach(subgroup => {
         subgroup.nodes.forEach(d => {
-          d.x -= groupWidth / 2
+          d.x = (d.x ?? 0) - groupWidth / 2
         })
       })
       groupWidth = 0
@@ -256,7 +273,7 @@ export function applyLayoutParallel<N extends GraphInputNode, L extends GraphInp
       // Center group vertically
       group.subgroups.forEach(subgroup => {
         subgroup.nodes.forEach(d => {
-          d.y -= groupHeight / 2
+          d.y = (d.y ?? 0) - groupHeight / 2
         })
       })
       groupHeight = 0
@@ -269,9 +286,9 @@ export function applyLayoutParallel<N extends GraphInputNode, L extends GraphInp
   // Handle non-connected nodes
   if (layoutNonConnectedAside) {
     const maxSize = getMaxNodeSize(nonConnectedNodes, nodeSize)
-    const maxY = max<number>(connectedNodes.map(d => d.y)) || 0
-    const maxX = max<number>(connectedNodes.map(d => d.x)) || 0
-    const minX = min<number>(connectedNodes.map(d => d.x)) || 0
+    const maxY = max(connectedNodes, d => d.y) ?? 0
+    const maxX = max(connectedNodes, d => d.x) ?? 0
+    const minX = min(connectedNodes, d => d.x) ?? 0
     const graphWidth = (maxX - minX) || width
     positionNonConnectedNodes(nonConnectedNodes, maxY + maxSize * 3, maxSize * 2.25, Math.max(graphWidth, width))
   }
@@ -311,8 +328,8 @@ export async function applyLayoutDagre<N extends GraphInputNode, L extends Graph
   nds.forEach(node => {
     dagreGraph.setNode(`${node._index}`, {
       label: getString(node, nodeLabel, node._index),
-      width: getNumber(node, nodeSize, node._index) * 1.5 + getNumber(node, nodeStrokeWidth, node._index),
-      height: labelApprxHeight + getNumber(node, nodeSize, node._index) * 1.5,
+      width: getNodeSize(node, nodeSize, node._index) * 1.5 + (getNumber(node, nodeStrokeWidth, node._index) ?? 0),
+      height: labelApprxHeight + getNodeSize(node, nodeSize, node._index) * 1.5,
       originalNode: node,
     })
   })
@@ -338,9 +355,9 @@ export async function applyLayoutDagre<N extends GraphInputNode, L extends Graph
   // Handle non-connected nodes
   if (layoutNonConnectedAside) {
     const maxNodeSize = getMaxNodeSize(nonConnectedNodes, nodeSize)
-    const maxY = max<number>(connectedNodes.map(d => d.y))
-    const maxX = max<number>(connectedNodes.map(d => d.x))
-    const minX = min<number>(connectedNodes.map(d => d.x))
+    const maxY = max(connectedNodes, d => d.y) ?? 0
+    const maxX = max(connectedNodes, d => d.x) ?? 0
+    const minX = min(connectedNodes, d => d.x) ?? 0
     const graphWidth = maxX - minX
     positionNonConnectedNodes(nonConnectedNodes, maxY + maxNodeSize * 3, maxNodeSize * 2.25, Math.max(graphWidth, width), 0)
   }
@@ -357,8 +374,8 @@ export function applyLayoutConcentric<N extends GraphInputNode, L extends GraphI
 
   const layoutNodes = layoutNonConnectedAside ? connectedNodes : nodes
 
-  const groupNames: string[] = unique(layoutNodes.map(d => getString(d, layoutNodeGroup, d._index)))
-  const groupNamesSorted: string[] = sortBy(groupNames, d => layoutGroupOrder.indexOf(d))
+  const groupNames = unique(layoutNodes.map(d => getString(d, layoutNodeGroup, d._index)))
+  const groupNamesSorted = sortBy(groupNames, d => isNil(d) ? -1 : layoutGroupOrder.indexOf(d))
 
   const groups = groupNamesSorted.map(groupName => ({
     name: groupName,
@@ -396,9 +413,9 @@ export function applyLayoutConcentric<N extends GraphInputNode, L extends GraphI
   // Handle non-connected nodes
   if (layoutNonConnectedAside) {
     const maxSize = getMaxNodeSize(nonConnectedNodes, nodeSize)
-    const maxY = max<number>(connectedNodes.map(d => d.y))
-    const maxX = max<number>(connectedNodes.map(d => d.x))
-    const minX = min<number>(connectedNodes.map(d => d.x))
+    const maxY = max(connectedNodes, d => d.y) ?? 0
+    const maxX = max(connectedNodes, d => d.x) ?? 0
+    const minX = min(connectedNodes, d => d.x) ?? 0
     const graphWidth = maxX - minX
     positionNonConnectedNodes(nonConnectedNodes, maxY + maxSize * 3, maxSize * 2.25, graphWidth, minX)
   }
@@ -410,6 +427,13 @@ export async function applyLayoutForce<N extends GraphInputNode, L extends Graph
   width: number
 ): Promise<void> {
   const { layoutNonConnectedAside, forceLayoutSettings, nodeSize } = config
+  const {
+    linkDistance = GRAPH_DEFAULT_FORCE_LAYOUT_SETTINGS.linkDistance,
+    linkStrength = GRAPH_DEFAULT_FORCE_LAYOUT_SETTINGS.linkStrength,
+    charge = GRAPH_DEFAULT_FORCE_LAYOUT_SETTINGS.charge,
+    forceXStrength = GRAPH_DEFAULT_FORCE_LAYOUT_SETTINGS.forceXStrength,
+    forceYStrength = GRAPH_DEFAULT_FORCE_LAYOUT_SETTINGS.forceYStrength,
+  } = forceLayoutSettings
 
   const { forceSimulation, forceLink, forceManyBody, forceX, forceY, forceCollide } = await import('d3-force')
 
@@ -432,19 +456,19 @@ export async function applyLayoutForce<N extends GraphInputNode, L extends Graph
   const simulation = forceSimulation(layoutNonConnectedAside ? connectedNodes : nodes)
     .force('link', forceLink(links)
       .id((d) => String((d as GraphNode<N, L>)._id))
-      .distance((l, i) => isFunction(forceLayoutSettings.linkDistance) ? forceLayoutSettings.linkDistance(l, i) : forceLayoutSettings.linkDistance)
-      .strength((l, i) => isFunction(forceLayoutSettings.linkStrength) ? forceLayoutSettings.linkStrength(l, i) : forceLayoutSettings.linkStrength)
+      .distance((l, i) => isFunction(linkDistance) ? linkDistance(l, i) : linkDistance)
+      .strength((l, i) => isFunction(linkStrength) ? linkStrength(l, i) : linkStrength)
     )
     .force('charge', forceManyBody().strength((d, i) => {
-      if (isFunction(forceLayoutSettings.charge)) {
-        return forceLayoutSettings.charge(d as GraphNode<N, L>, i)
+      if (isFunction(charge)) {
+        return charge(d as GraphNode<N, L>, i)
       } else {
         const linkCount = links.reduce((count, l) => count + Number((l.source === d) || (l.target === d)), 0)
-        return forceLayoutSettings.charge * Math.sqrt(linkCount)
+        return charge * Math.sqrt(linkCount)
       }
     }))
-    .force('x', forceX().strength(forceLayoutSettings.forceXStrength))
-    .force('y', forceY().strength(forceLayoutSettings.forceYStrength))
+    .force('x', forceX().strength(forceXStrength))
+    .force('y', forceY().strength(forceYStrength))
     .force('collide', forceCollide<SimulationNodeDatum & N>().radius((d, i) => getNodeSize(d, nodeSize, i)).iterations(1))
     .stop()
 
@@ -469,9 +493,9 @@ export async function applyLayoutForce<N extends GraphInputNode, L extends Graph
   // Handle non-connected nodes
   if (layoutNonConnectedAside) {
     const maxSize = getMaxNodeSize(nonConnectedNodes, nodeSize)
-    const maxY = max<number>(connectedNodes.map(d => d.y))
-    const maxX = max<number>(connectedNodes.map(d => d.x))
-    const minX = min<number>(connectedNodes.map(d => d.x))
+    const maxY = max(connectedNodes, d => d.y) ?? 0
+    const maxX = max(connectedNodes, d => d.x) ?? 0
+    const minX = min(connectedNodes, d => d.x) ?? 0
     const graphWidth = maxX - minX
     positionNonConnectedNodes(nonConnectedNodes, maxY + maxSize * 6, maxSize * 2.25, Math.max(graphWidth, width), minX)
   }
@@ -489,15 +513,15 @@ export async function applyELKLayout<N extends GraphInputNode, L extends GraphIn
   const nodes = datamodel.nodes.map((n, i) => ({
     ...n,
     id: n._id,
-    width: getNumber(n, config.nodeSize, n._index) + getNumber(n, config.nodeStrokeWidth, n._index),
-    height: getNumber(n, config.nodeSize, n._index) + labelApprxHeight,
+    width: getNodeSize(n, config.nodeSize, n._index) + (getNumber(n, config.nodeStrokeWidth, n._index) ?? 0),
+    height: getNodeSize(n, config.nodeSize, n._index) + labelApprxHeight,
     ...(config.layoutElkGetNodeShape ? config.layoutElkGetNodeShape(n, i) : {}),
   }))
 
   let elkNodes: (GraphNode<N, L> | GraphElkHierarchyNode<N, L>)[]
   if (config.layoutElkNodeGroups) {
     const groupingFunctions = config.layoutElkNodeGroups
-      .map(accessor => (d: GraphNode<N, L>) => getString(d, accessor, d._index)) as [(d: GraphNode<N, L>) => string]
+      .map(accessor => (d: GraphNode<N, L>) => getString(d, accessor, d._index)) as [(d: GraphNode<N, L>) => string | null | undefined]
     const grouped = group(nodes, ...groupingFunctions)
     elkNodes = toElkHierarchy(grouped, config.layoutElkSettings)
   } else {
@@ -519,20 +543,26 @@ export async function applyELKLayout<N extends GraphInputNode, L extends GraphIn
   const layout = await elk.layout(elkGraph)
   adjustElkHierarchyCoordinates(layout)
 
-  nodes.forEach((node, i) => {
-    const found = datamodel.nodes.find(n => n._id === node.id)
-    if (!found) return
+  const graphNodes = new Map(datamodel.nodes.map(node => [node._id, node]))
+  const applyCoordinates = (node: ElkNode): void => {
+    if (node.children) {
+      node.children.forEach(applyCoordinates)
+      return
+    }
+    const found = graphNodes.get(node.id)
+    if (!found || !isFiniteNumber(node.x) || !isFiniteNumber(node.y)) return
 
-    found.x = node.x + node.width / 2
-    found.y = node.y + node.height / 2
-  })
+    found.x = node.x + (node.width ?? 0) / 2
+    found.y = node.y + (node.height ?? 0) / 2
+  }
+  layout.children?.forEach(applyCoordinates)
 
   // Handle non-connected nodes
   if (config.layoutNonConnectedAside) {
     const maxSize = getMaxNodeSize(datamodel.nonConnectedNodes, config.nodeSize)
-    const maxY = max<number>(datamodel.connectedNodes.map(d => d.y)) || 0
-    const maxX = max<number>(datamodel.connectedNodes.map(d => d.x)) || 0
-    const minX = min<number>(datamodel.connectedNodes.map(d => d.x)) || 0
+    const maxY = max(datamodel.connectedNodes, d => d.y) ?? 0
+    const maxX = max(datamodel.connectedNodes, d => d.x) ?? 0
+    const minX = min(datamodel.connectedNodes, d => d.x) ?? 0
     const graphWidth = (maxX - minX) || width
     positionNonConnectedNodes(datamodel.nonConnectedNodes, maxY + maxSize * 3, maxSize * 2.25, Math.max(graphWidth, width))
   }

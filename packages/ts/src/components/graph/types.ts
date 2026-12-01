@@ -136,13 +136,13 @@ export type GraphPanel<
   N extends GraphInputNode = GraphInputNode,
   L extends GraphInputLink = GraphInputLink,
 > = GraphPanelConfig & {
-  _numNodes?: number;
-  _x?: number;
-  _y?: number;
-  _width?: number;
-  _height?: number;
+  _numNodes: number;
+  _x: number;
+  _y: number;
+  _width: number;
+  _height: number;
   _disabled?: boolean;
-  _padding?: Spacing;
+  _padding: Required<Spacing>;
 }
 
 export type GraphNodeAnimationState = {
@@ -179,6 +179,17 @@ export type GraphForceLayoutSettings<
 }
 
 export type GraphElkLayoutSettings = Record<string, string>
+
+/** Dimensions and metadata passed to ELK for individual nodes. */
+export interface GraphElkShape {
+  id?: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  labels?: (GraphElkShape & { text?: string })[];
+  layoutOptions?: GraphElkLayoutSettings;
+}
 
 /**
  * Settings for configuring the layout of a Dagre graph.

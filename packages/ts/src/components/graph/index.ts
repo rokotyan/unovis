@@ -15,7 +15,7 @@ import { GraphInputLink, GraphInputNode, GraphInputData } from '@/types/graph'
 import { Spacing } from '@/types/spacing'
 
 // Utils
-import { isNumber, clamp, shallowDiff, isFunction, getBoolean, isPlainObject, isEqual, getNumber } from '@/utils/data'
+import { isNumber, clamp, shallowDiff, isFunction, getBoolean, isPlainObject, isEqual, getNumber, isFiniteNumber } from '@/utils/data'
 import { smartTransition, TopLevelSelection } from '@/utils/d3'
 
 // Local Types
@@ -92,36 +92,36 @@ export class Graph<
   protected _defaultConfig = GraphDefaultConfig as unknown as GraphResolvedConfig<N, L>
   public config: GraphResolvedConfig<N, L> = this._defaultConfig
   datamodel: GraphDataModel<N, L, GraphNode<N, L>, GraphLink<N, L>> = new GraphDataModel()
-  private _selectedNodes: GraphNode<N, L>[]
-  private _selectedLink: GraphLink<N, L>
+  private _selectedNodes: GraphNode<N, L>[] = []
+  private _selectedLink: GraphLink<N, L> | undefined
 
   private _graphGroup: Selection<SVGGElement, unknown, null, undefined>
   private _panelsGroup: Selection<SVGGElement, unknown, null, undefined>
   private _linksGroup: Selection<SVGGElement, unknown, null, undefined>
   private _nodesGroup: Selection<SVGGElement, unknown, null, undefined>
   private _brush: Selection<SVGGElement, unknown, null, unknown>
-  private _timer: Timer
+  private _timer: Timer | undefined
 
   private _isFirstRender = true
-  private _prevWidth: number
-  private _prevHeight: number
+  private _prevWidth: number | undefined
+  private _prevHeight: number | undefined
   private _shouldRecalculateLayout = false
   private _currentLayoutType: GraphLayoutType | undefined
   private _layoutCalculationPromise: Promise<void> | undefined
 
-  private _shouldFitLayout: boolean
+  private _shouldFitLayout = false
   private _shouldSetPanels = false
-  private _panels: GraphPanel[]
+  private _panels: GraphPanel[] = []
 
   private _defs: TopLevelSelection<SVGDefsElement>
   private _backgroundRect: TopLevelSelection<SVGRectElement>
   private _zoomBehavior: ZoomBehavior<SVGGElement, unknown>
   private _isAutoFitDisabled = false
-  private _scale: number
-  private _initialTransform: ZoomTransform
+  private _scale = 1
+  private _initialTransform: ZoomTransform | undefined
   private _isDragging = false
   private _brushBehavior: BrushBehavior<unknown>
-  private _groupDragInit: [number, number]
+  private _groupDragInit: [number, number] | undefined
 
   // A map for storing link total path lengths to optimize rendering performance
   private _linkPathLengthMap: Map<string, number> = new Map()
@@ -143,15 +143,15 @@ export class Graph<
     },
   }
 
-  public get selectedNode (): GraphNode<N, L> {
-    return this._selectedNodes?.[0]
+  public get selectedNode (): GraphNode<N, L> | undefined {
+    return this._selectedNodes[0]
   }
 
   public get selectedNodes (): GraphNode<N, L>[] {
     return this._selectedNodes
   }
 
-  public get selectedLink (): GraphLink<N, L> {
+  public get selectedLink (): GraphLink<N, L> | undefined {
     return this._selectedLink
   }
 
@@ -211,16 +211,15 @@ export class Graph<
     this._shouldSetPanels = true
   }
 
-  get bleed (): Spacing {
+  get bleed (): Required<Spacing> {
     const padding = this.config.fitViewPadding // Extra padding to take into account labels and selection outlines
     return isNumber(padding)
       ? { top: padding, bottom: padding, left: padding, right: padding }
-      : padding
+      : { top: padding?.top ?? 0, bottom: padding?.bottom ?? 0, left: padding?.left ?? 0, right: padding?.right ?? 0 }
   }
 
   _render (customDuration?: number): void {
     const { config: { disableBrush, disableZoom, duration, layoutAutofit, zoomEventFilter }, datamodel } = this
-    if (!datamodel.nodes && !datamodel.links) return
     const animDuration = isNumber(customDuration) ? customDuration : duration
 
     this._backgroundRect
@@ -296,14 +295,15 @@ export class Graph<
 
       // Update Nodes and Links Selection State
       this._resetSelectionGreyoutState()
-      if (this.config.selectedNodeId || this.config.selectedNodeIds) {
-        const selectedIds = this.config.selectedNodeIds ?? [this.config.selectedNodeId]
-        const selectedNodes = selectedIds.map(id => datamodel.getNodeById(id))
-        this._setNodeSelectionState(selectedNodes)
+      const { selectedNodeId, selectedNodeIds, selectedLinkId } = this.config
+      if (selectedNodeIds) {
+        this._setNodeSelectionState(selectedNodeIds.map(id => datamodel.getNodeById(id)))
+      } else if (selectedNodeId != null) {
+        this._setNodeSelectionState([datamodel.getNodeById(selectedNodeId)])
       }
 
-      if (this.config.selectedLinkId) {
-        const selectedLink = datamodel.links.find(link => link.id === this.config.selectedLinkId)
+      if (selectedLinkId != null) {
+        const selectedLink = datamodel.links.find(link => link.id === selectedLinkId)
         this._setLinkSelectionState(selectedLink)
       }
 
@@ -327,7 +327,10 @@ export class Graph<
       this._setCustomAttributesThrottled()
 
       // On render complete callback
-      this.config.onRenderComplete?.(this.g, datamodel.nodes, datamodel.links, this.config, animDuration, this._scale, this._containerWidth, this._containerHeight)
+      this.config.onRenderComplete?.(
+        this.g, datamodel.nodes, datamodel.links, this.config, animDuration, this._scale,
+        this._containerWidth ?? this._width, this._containerHeight ?? this._height
+      )
       this._isFirstRender = false
     })
   }
@@ -395,8 +398,6 @@ export class Graph<
     smartTransition(this._panelsGroup, duration / 2)
       .style('opacity', config.panels?.length ? 1 : 0)
 
-    if (!this._panels) return
-
     const selection = ((nodeUpdateSelection as Transition<SVGGElement, GraphNode<N, L>, SVGGElement, unknown>).duration)
       ? (nodeUpdateSelection as Transition<SVGGElement, GraphNode<N, L>, SVGGElement, unknown>).selection()
       : nodeUpdateSelection as Selection<SVGGElement, GraphNode<N, L>, SVGGElement, unknown>
@@ -406,7 +407,7 @@ export class Graph<
     const panelData = this._panels.filter(p => p._numNodes)
     const panelGroup = this._panelsGroup
       .selectAll<SVGGElement, GraphPanel>(`.${panelSelectors.gPanel}`)
-      .data(panelData, p => p.label)
+      .data(panelData, p => p.label ?? p.nodes.join(','))
 
     const panelGroupExit = panelGroup.exit<GraphPanel<N, L>>()
     panelGroupExit.call(removePanels, config, duration)
@@ -421,8 +422,6 @@ export class Graph<
 
   private _updatePanels (panelToUpdate: Selection<SVGGElement, GraphPanel, SVGGElement, unknown>, duration: number): void {
     const { config } = this
-    if (!this._panels) return
-
     panelToUpdate.call(updatePanels, config, duration)
   }
 
@@ -485,7 +484,7 @@ export class Graph<
   private _fit (duration = 0, nodeIds?: (string | number)[], alignment = this.config.fitViewAlign): void {
     if (this.isDestroyed()) return
     const { datamodel, config: { nodeSize } } = this
-    const nodes = nodeIds?.length ? datamodel.nodes.filter(n => nodeIds.includes(n.id)) : datamodel.nodes
+    const nodes = nodeIds?.length ? datamodel.nodes.filter(n => n.id != null && nodeIds.includes(n.id)) : datamodel.nodes
 
     const maxNodeSize = getMaxNodeSize(nodes, nodeSize)
     const xExtent = [
@@ -497,7 +496,7 @@ export class Graph<
       max(nodes, d => getY(d) + maxNodeSize / 2 + (max((d._panels || []).map(p => p._padding.bottom)) || 0)),
     ]
 
-    if (xExtent.some(item => item === undefined) || yExtent.some(item => item === undefined)) {
+    if (xExtent.some(item => !isFiniteNumber(item)) || yExtent.some(item => !isFiniteNumber(item))) {
       console.warn('Unovis | Graph: Some of the node coordinates are undefined. This can happen if you try to fit the graph before the layout has been calculated.')
       return
     }
@@ -523,7 +522,7 @@ export class Graph<
     const xScale = w / (xExtent[1] - xExtent[0] + (left || 0) + (right || 0))
     const yScale = h / (yExtent[1] - yExtent[0] + (top || 0) + (bottom || 0))
 
-    const clampedScale = clamp(min([xScale, yScale]), zoomScaleExtent[0], zoomScaleExtent[1])
+    const clampedScale = clamp(min([xScale, yScale]) ?? this._scale, zoomScaleExtent[0], zoomScaleExtent[1])
 
     // Calculate translation based on alignment
     let translateX: number
@@ -580,10 +579,8 @@ export class Graph<
 
     // Filter out non-existing nodes
     this._selectedNodes = nodesToSelect.filter(n => {
-      const doesNodeExist = Boolean(n)
-      if (!doesNodeExist) console.warn('Unovis | Graph: Select Node: Not found')
-
-      return doesNodeExist
+      if (!n) console.warn('Unovis | Graph: Select Node: Not found')
+      return n !== undefined
     })
 
     //  Set provided nodes as selected and ungreyout
@@ -603,13 +600,16 @@ export class Graph<
     }
   }
 
-  private _setLinkSelectionState (link: GraphLink<N, L>): void {
+  private _setLinkSelectionState (link: GraphLink<N, L> | undefined): void {
     const { datamodel: { nodes, links } } = this
-    if (!link) console.warn('Unovis: Graph: Select Link: Not found')
+    if (!link) {
+      console.warn('Unovis: Graph: Select Link: Not found')
+      return
+    }
 
     this._selectedLink = link
-    const selectedLinkSource = link?.source as GraphNode<N, L>
-    const selectedLinkTarget = link?.target as GraphNode<N, L>
+    const selectedLinkSource = link.source
+    const selectedLinkTarget = link.target
 
     // Apply grey out
     nodes.forEach(n => {
@@ -716,12 +716,14 @@ export class Graph<
 
       // Get path length
       const pathElement = els[i].querySelector<SVGPathElement>(`.${linkSelectors.linkSupport}`)
-      const pathLength = pathElement ? (this._linkPathLengthMap.get(pathElement.getAttribute('d')) ?? pathElement.getTotalLength()) : 0
-
-      if (pathLength <= 0) return // Skip if no valid path
+      const pathData = pathElement?.getAttribute('d')
+      if (!pathElement || !pathData) return
+      const pathLength = this._linkPathLengthMap.get(pathData) ?? pathElement.getTotalLength()
+      if (pathLength <= 0) return
 
       // Calculate speed: either provided or derived from duration
-      const speed = linkFlowParticleSpeed || (pathLength / getNumber(l, config.linkFlowAnimDuration, l._indexGlobal) * 1000)
+      const duration = getNumber(l, config.linkFlowAnimDuration, l._indexGlobal)
+      const speed = linkFlowParticleSpeed || (duration && duration > 0 ? pathLength / duration * 1000 : 0)
 
       // Initialize and update distance
       l._state.flowAnimDistancePx = (l._state.flowAnimDistancePx || 0) + (deltaTime / 1000) * speed
@@ -736,20 +738,20 @@ export class Graph<
 
   private _onZoom (t: ZoomTransform, event?: D3ZoomEvent<SVGGElement, unknown>): void {
     const { config, datamodel: { nodes } } = this
-    const transform = t || event.transform
+    const transform = t
     this._scale = transform.k
     this._graphGroup.attr('transform', transform.toString())
     if (isFunction(config.onZoom)) config.onZoom(this._scale, config.zoomScaleExtent, event, transform)
 
     // console.warn('Unovis | Graph: Zoom: ', transform)
-    if (!this._initialTransform) this._initialTransform = transform
+    const initialTransform = this._initialTransform ??= transform
 
     // If the event was triggered by a mouse interaction (pan or zoom) we don't
     //   refit the layout after recalculation (e.g. on container resize)
     if (event?.sourceEvent) {
       const diff = Object.keys(transform).reduce((acc, prop) => {
         const propVal = transform[prop as keyof ZoomTransform] as number
-        const initialPropVal = this._initialTransform[prop as keyof ZoomTransform] as number
+        const initialPropVal = initialTransform[prop as keyof ZoomTransform] as number
         const dVal = Math.abs(propVal - initialPropVal)
         const scaledDVal = prop === 'k' ? 20 * dVal : dVal / 15
         acc += scaledDVal
@@ -777,29 +779,29 @@ export class Graph<
 
   private _onZoomStart (t: ZoomTransform, event?: D3ZoomEvent<SVGGElement, unknown>): void {
     const { config } = this
-    const transform = t || event.transform
+    const transform = t
     this._scale = transform.k
     if (isFunction(config.onZoomStart)) config.onZoomStart(this._scale, config.zoomScaleExtent, event, transform)
   }
 
   private _onZoomEnd (t: ZoomTransform, event?: D3ZoomEvent<SVGGElement, unknown>): void {
     const { config } = this
-    const transform = t || event.transform
+    const transform = t
     this._scale = transform.k
     if (isFunction(config.onZoomEnd)) config.onZoomEnd(this._scale, config.zoomScaleExtent, event, transform)
   }
 
   private _updateNodePosition (d: GraphNode<N, L>, x: number, y: number): void {
-    const transform = zoomTransform(this.g.node())
+    const transform = zoomTransform(this.element)
     const scale = transform.k
 
     // Prevent the node from being dragged offscreen or outside its panel
-    const panels = this._panels?.filter(p => p.nodes.includes(d._id)) ?? []
+    const panels = this._panels.filter(p => p._numNodes && p.nodes.includes(d._id))
     const nodeSizeValue = getNodeSize(d, this.config.nodeSize, d._index)
-    const maxY = min([(this._height - transform.y) / scale, ...panels.map(p => p._y + p._height)]) - nodeSizeValue / 2
-    const maxX = min([(this._width - transform.x) / scale, ...panels.map(p => p._x + p._width)]) - nodeSizeValue / 2
-    const minY = max([-transform.y / scale, ...panels.map(p => p._y)]) + nodeSizeValue / 2
-    const minX = max([-transform.x / scale, ...panels.map(p => p._x)]) + nodeSizeValue / 2
+    const maxY = Math.min((this._height - transform.y) / scale, ...panels.map(p => p._y + p._height)) - nodeSizeValue / 2
+    const maxX = Math.min((this._width - transform.x) / scale, ...panels.map(p => p._x + p._width)) - nodeSizeValue / 2
+    const minY = Math.max(-transform.y / scale, ...panels.map(p => p._y)) + nodeSizeValue / 2
+    const minX = Math.max(-transform.x / scale, ...panels.map(p => p._x)) + nodeSizeValue / 2
 
     if (y < minY) y = minY
     else if (y > maxY) y = maxY
@@ -807,9 +809,10 @@ export class Graph<
     else if (x > maxX) x = maxX
 
     // Snap to Layout
-    if (Math.sqrt(Math.pow(x - d.x, 2) + Math.pow(y - d.y, 2)) < 15) {
-      x = d.x
-      y = d.y
+    const { x: layoutX, y: layoutY } = d
+    if (layoutX !== undefined && layoutY !== undefined && Math.hypot(x - layoutX, y - layoutY) < 15) {
+      x = layoutX
+      y = layoutY
     }
 
     // Assign coordinates
@@ -822,7 +825,9 @@ export class Graph<
   private _onBrush (event: D3BrushEvent<SVGGElement>): void {
     if (!event.selection || !event.sourceEvent) return
     const { config } = this
-    const transform = zoomTransform(this._graphGroup.node())
+    const graphGroup = this._graphGroup.node()
+    if (!graphGroup) return
+    const transform = zoomTransform(graphGroup)
     const [xMin, yMin] = transform.invert(event.selection[0] as [number, number])
     const [xMax, yMax] = transform.invert(event.selection[1] as [number, number])
 
@@ -882,7 +887,7 @@ export class Graph<
     event: D3DragEvent<SVGGElement, GraphNode<N, L>, unknown>
   ): void {
     const { config } = this
-    const transform = zoomTransform(this.g.node())
+    const transform = zoomTransform(this.element)
     const scale = transform.k
 
     // Update node position
@@ -901,7 +906,7 @@ export class Graph<
       return source._id === d._id || target._id === d._id
     })
     linksToUpdate.call(updateLinks, config, 0, scale, this._getLinkArrowDefId, this._linkPathLengthMap)
-    const linksToAnimate = linksToUpdate.filter(d => d._state.greyout)
+    const linksToAnimate = linksToUpdate.filter(d => !!d._state.greyout)
     if (linksToAnimate.size()) animateLinkFlow(linksToAnimate, config, this._scale, this._linkPathLengthMap)
 
     config.onNodeDrag?.(d, event)
@@ -935,19 +940,20 @@ export class Graph<
         n.y = getY(n)
         n._state.isDragged = true
       })
-    } else if (event.type === 'drag') {
+    } else if (event.type === 'drag' && this._groupDragInit) {
       const dx = curr[0] - this._groupDragInit[0]
       const dy = curr[1] - this._groupDragInit[1]
 
-      selectedNodes.each(n => this._updateNodePosition(n, n.x + dx, n.y + dy))
+      selectedNodes.each(n => this._updateNodePosition(n, (n.x ?? 0) + dx, (n.y ?? 0) + dy))
 
       const connectedLinks = smartTransition(
         this._linksGroup.selectAll<SVGGElement, GraphLink<N, L>>(`.${linkSelectors.gLink}`)
-          .filter(l => l.source?._state?.isDragged || l.target?._state?.isDragged)
+          .filter(l => !!(l.source._state.isDragged || l.target._state.isDragged))
       ) as Selection<SVGGElement, GraphLink<N, L>, SVGGElement, unknown>
 
       connectedLinks.call(updateLinks, this.config, 0, this._scale, this._getLinkArrowDefId, this._linkPathLengthMap)
-    } else {
+    } else if (event.type === 'end') {
+      this._groupDragInit = undefined
       this._isDragging = false
       selectedNodes.each(n => { n._state.isDragged = false })
     }
@@ -1013,8 +1019,8 @@ export class Graph<
     return false
   }
 
-  private _getLinkArrowDefId (arrow: GraphLinkArrowStyle | undefined): string | null {
-    return arrow ? `${this.uid}-${arrow}` : null
+  private _getLinkArrowDefId (arrow: GraphLinkArrowStyle): string {
+    return `${this.uid}-${arrow}`
   }
 
   private _addSVGDefs (): void {
@@ -1048,7 +1054,7 @@ export class Graph<
   }
 
   public getZoom (): number {
-    return zoomTransform(this.g.node()).k
+    return zoomTransform(this.element).k
   }
 
   public fitView (duration = this.config.duration, nodeIds?: (string | number)[], alignment?: GraphFitViewAlignment): void {
@@ -1082,11 +1088,11 @@ export class Graph<
       return
     }
 
-    const transform = this._getTransform(
-      xExtent ?? extent(nodesFiltered, d => getX(d)),
-      yExtent ?? extent(nodesFiltered, d => getY(d)),
-      alignment
-    )
+    const [xMin, xMax] = xExtent ?? extent(nodesFiltered, d => getX(d))
+    const [yMin, yMax] = yExtent ?? extent(nodesFiltered, d => getY(d))
+    if (!isFiniteNumber(xMin) || !isFiniteNumber(xMax) || !isFiniteNumber(yMin) || !isFiniteNumber(yMax)) return
+
+    const transform = this._getTransform([xMin, xMax], [yMin, yMax], alignment)
 
     smartTransition(this.g, duration)
       .call(this._zoomBehavior.transform, transform)
@@ -1099,8 +1105,8 @@ export class Graph<
     this._isAutoFitDisabled = false
   }
 
-  /** Get current coordinates of the nodes as an array of { id: string; x: number; y: number } objects */
-  public getNodesCoordinates (): { id: string; x: number; y: number }[] {
+  /** Get current coordinates of the nodes as an array of { id: string; x: number | undefined; y: number | undefined } objects */
+  public getNodesCoordinates (): { id: string; x: number | undefined; y: number | undefined }[] {
     const { datamodel: { nodes } } = this
     return nodes.map(n => ({
       id: n._id,
@@ -1109,8 +1115,8 @@ export class Graph<
     }))
   }
 
-  /** Get node coordinates by id as { id: string; x: number; y: number } */
-  public getNodeCoordinatesById (id: string): { id: string; x: number; y: number } | undefined {
+  /** Get node coordinates by id as { id: string; x: number | undefined; y: number | undefined } */
+  public getNodeCoordinatesById (id: string): { id: string; x: number | undefined; y: number | undefined } | undefined {
     const { datamodel: { nodes } } = this
     const node = nodes.find(n => n._id === id)
 
