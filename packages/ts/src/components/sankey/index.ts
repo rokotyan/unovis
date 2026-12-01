@@ -193,6 +193,8 @@ export class Sankey<
 
   setConfig (config?: SankeyConfigInterface<N, L>): void {
     super.setConfig(config)
+    // D3 treats an explicitly undefined comparator as automatic ordering.
+    if (config && Object.prototype.hasOwnProperty.call(config, 'linkSort')) this.config.linkSort = config.linkSort
 
     // Update zoom scale from config
     if (this.config.zoomScale !== undefined) {

@@ -13,7 +13,7 @@ import { Gradient } from '@/types/gradient'
 import { TrimMode, VerticalAlign, FitMode } from '@/types/text'
 import { Position } from '@/types/position'
 import { Spacing } from '@/types/spacing'
-import { ResolvedConfig } from '@/types/misc'
+import { ResolvedConfig, WithOptional } from '@/types/misc'
 
 import {
   SankeyInputLink,
@@ -251,5 +251,5 @@ export const SankeyDefaultConfig = defineDefaults<SankeyConfigInterface<SankeyIn
   linkSort: (link2, link1) => link1.value - link2.value,
 })
 
-export type SankeyResolvedConfig<N extends SankeyInputNode, L extends SankeyInputLink> = ResolvedConfig<SankeyConfigInterface<N, L>, typeof SankeyDefaultConfig>
+export type SankeyResolvedConfig<N extends SankeyInputNode, L extends SankeyInputLink> = WithOptional<ResolvedConfig<SankeyConfigInterface<N, L>, typeof SankeyDefaultConfig>, 'linkSort'>
 

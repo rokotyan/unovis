@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { scaleLinear } from 'd3-scale'
-import { cloneDeep, getNearest2D, getSeriesKeys, isAClassInstance, merge } from '@/utils/data'
+import { cloneDeep, getNearest2D, getSeriesKeys, isAClassInstance, merge, mergeByReference } from '@/utils/data'
 
 type Datum = { x: number; a: number }
 
@@ -78,5 +78,19 @@ describe('getSeriesKeys', () => {
 
   it('ignores colour keys beyond the series count', () => {
     expect(getSeriesKeys(2, ['a', 'b', 'a'])).toEqual(['key:a', 'key:b'])
+  })
+})
+
+describe('mergeByReference', () => {
+  it('retains defined defaults when an override is undefined', () => {
+    const defaults = { duration: 600, margin: { top: 0, left: 10 }, enabled: true, color: 'red' }
+    const config = { duration: undefined, margin: { top: 5, left: undefined }, enabled: false, color: null }
+
+    expect(mergeByReference(defaults, config)).toEqual({
+      duration: 600,
+      margin: { top: 5, left: 10 },
+      enabled: false,
+      color: null,
+    })
   })
 })

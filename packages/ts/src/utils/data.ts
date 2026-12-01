@@ -155,7 +155,8 @@ export const merge = <T, K>(obj1: T, obj2: K, visited: Map<any, any> = new Map()
 
 /** Merges two objects into a new one, assigning the values by reference (unlike `merge`, which clones them).
  * Plain-object values present in both sources are merged recursively into new objects; `obj2` values
- * take precedence. Intended for building component configs from the immutable default configs:
+ * take precedence when defined. A supplied `undefined` retains a defined default. Intended for building
+ * component configs from the immutable default configs:
  * it avoids deep-cloning the whole default config (and all the provided values) on every
  * configuration update, which is expensive when configs are updated frequently */
 export const mergeByReference = <T, K>(obj1: T, obj2: K): T & K => {
@@ -168,6 +169,7 @@ export const mergeByReference = <T, K>(obj1: T, obj2: K): T & K => {
 
     const value1 = (obj1 as Rec)?.[key]
     const value2 = (obj2 as Rec)[key]
+    if (value2 === undefined && value1 !== undefined) continue
     result[key] = (isPlainObject(value1) && isPlainObject(value2)) ? mergeByReference(value1, value2) : value2
   }
 
