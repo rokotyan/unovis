@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { scaleLinear } from 'd3-scale'
-import { cloneDeep, getNearest2D, getSeriesKeys, isAClassInstance, merge, mergeByReference } from '@/utils/data'
+import { cloneDeep, getNearest, getNearest2D, getSeriesKeys, isAClassInstance, merge, mergeByReference } from '@/utils/data'
 
 type Datum = { x: number; a: number }
+
+describe('getNearest', () => {
+  it('skips missing coordinates without changing the accessor index', () => {
+    const data = ['first', 'missing', 'nearest', 'last']
+    const coordinates = [10, undefined, 20, 30]
+    expect(getNearest(data, 19, (_, index) => coordinates[index])).toBe('nearest')
+    expect(getNearest(data, 19, () => null)).toBeUndefined()
+  })
+})
 
 describe('getNearest2D', () => {
   it('reads the stacked values with the datum index', () => {

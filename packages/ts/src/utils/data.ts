@@ -190,7 +190,7 @@ export const omit = <T extends Record<string | number | symbol, unknown>>(obj: T
   return obj
 }
 
-export const groupBy = <T extends Record<string | number, any>> (arr: T[], accessor: (a: T, index: number) => string | number): Record<string | number, T[]> => {
+export const groupBy = <T> (arr: T[], accessor: (a: T, index: number) => string | number): Record<string | number, T[]> => {
   return arr.reduce(
     (grouped, v, i, a, k = accessor(v, i)) => (((grouped[k] || (grouped[k] = [])).push(v), grouped)),
     {} as Record<string | number, T[]>
@@ -274,31 +274,29 @@ export function getStackedExtentWithBaseline<Datum> (
   data: Datum[],
   baseline: NumericAccessor<Datum>,
   ...acs: NumericAccessor<Datum>[]
-): (number | undefined)[] {
+): [number | undefined, number | undefined] {
   if (!data) return [undefined, undefined]
-  if (isArray(acs)) {
-    // The extent has to be derived from the stack bounds, not from the raw sums: with a non-zero
-    // baseline both stacks start at the baseline, so a negative stack can still sit above zero
-    // (and vice versa). Accumulating the same way `getStackedData` does keeps the two in sync.
-    let minValue: number | undefined
-    let maxValue: number | undefined
-    data.forEach((d, i) => {
-      const baselineValue = getNumber(d, baseline, i) || 0
-      let positiveStack = baselineValue
-      let negativeStack = baselineValue
-      for (const a of acs as NumericAccessor<Datum>[]) {
-        const value = getNumber(d, a, i) || 0
-        if (value >= 0) positiveStack += value
-        else negativeStack += value
-      }
+  // The extent has to be derived from the stack bounds, not from the raw sums: with a non-zero
+  // baseline both stacks start at the baseline, so a negative stack can still sit above zero
+  // (and vice versa). Accumulating the same way `getStackedData` does keeps the two in sync.
+  let minValue: number | undefined
+  let maxValue: number | undefined
+  data.forEach((d, i) => {
+    const baselineValue = getNumber(d, baseline, i) || 0
+    let positiveStack = baselineValue
+    let negativeStack = baselineValue
+    for (const a of acs as NumericAccessor<Datum>[]) {
+      const value = getNumber(d, a, i) || 0
+      if (value >= 0) positiveStack += value
+      else negativeStack += value
+    }
 
-      if (maxValue === undefined || positiveStack > maxValue) maxValue = positiveStack
-      if (minValue === undefined || negativeStack < minValue) minValue = negativeStack
-    })
-    // Both stacks start at the baseline, so a zero baseline always keeps 0 within the extent,
-    // matching the pre-baseline behaviour. An empty dataset falls back to a zero extent.
-    return [minValue ?? 0, maxValue ?? 0]
-  }
+    if (maxValue === undefined || positiveStack > maxValue) maxValue = positiveStack
+    if (minValue === undefined || negativeStack < minValue) minValue = negativeStack
+  })
+  // Both stacks start at the baseline, so a zero baseline always keeps 0 within the extent,
+  // matching the pre-baseline behaviour. An empty dataset falls back to a zero extent.
+  return [minValue ?? 0, maxValue ?? 0]
 }
 
 /**
@@ -308,11 +306,11 @@ export function getStackedExtentWithBaseline<Datum> (
  * a `NumericAccessor` can be a bare number or null, so a positional baseline could never be told
  * apart from a leading accessor. Use `getStackedExtentWithBaseline` for a non-zero baseline.
  */
-export function getStackedExtent<Datum> (data: Datum[], ...acs: NumericAccessor<Datum>[]): (number | undefined)[] {
+export function getStackedExtent<Datum> (data: Datum[], ...acs: NumericAccessor<Datum>[]): [number | undefined, number | undefined] {
   return getStackedExtentWithBaseline(data, 0, ...acs)
 }
 
-export function getStackedValues<Datum> (d: Datum, index: number, ...acs: NumericAccessor<Datum>[]): (number | undefined)[] {
+export function getStackedValues<Datum> (d: Datum, index: number, ...acs: NumericAccessor<Datum>[]): number[] {
   const values = []
 
   let positiveStack = 0
@@ -336,12 +334,11 @@ export function getStackedData<Datum> (
   prevNegative?: boolean[] // to help guessing the stack direction (positive/negative) when the values are 0 or null
 ): StackValuesRecord[] {
   const baselineValues = data.map((d, i) => getNumber(d, baseline, i) || 0)
-  const isNegativeStack = acs.map((a, j) => {
+  const stackedData = acs.map((a, j): StackValuesRecord => {
     const average = mean(data, (d, i) => getNumber(d, a, i) || 0)
-    return (average === 0 && Array.isArray(prevNegative)) ? prevNegative[j] : average < 0
+    const isMostlyNegative = average === 0 && prevNegative ? prevNegative[j] : average !== undefined && average < 0
+    return Object.assign([] as [number, number][], { isMostlyNegative })
   })
-
-  const stackedData = acs.map(() => [] as StackValuesRecord)
   data.forEach((d, i) => {
     let positiveStack = baselineValues[i]
     let negativeStack = baselineValues[i]
@@ -353,11 +350,6 @@ export function getStackedData<Datum> (
         stackedData[j].push([negativeStack, negativeStack += value])
       }
     })
-  })
-
-  // Fill in additional stack information
-  stackedData.forEach((stack, i) => {
-    stack.isMostlyNegative = isNegativeStack[i]
   })
 
   return stackedData
@@ -375,8 +367,36 @@ export function getMax<Datum> (data: Datum[], ...acs: NumericAccessor<Datum>[]):
   return maxValue
 }
 
-export function getExtent<Datum> (data: Datum[], ...acs: NumericAccessor<Datum>[]): (number | undefined)[] {
+export function getExtent<Datum> (data: Datum[], ...acs: NumericAccessor<Datum>[]): [number | undefined, number | undefined] {
   return [getMin(data, ...acs), getMax(data, ...acs)]
+}
+
+export function getSortedNumericValues<Datum> (data: Datum[], accessor: NumericAccessor<Datum>): { values: number[]; indices: number[] } {
+  const entries: { value: number; index: number }[] = []
+  data.forEach((datum, index) => {
+    const raw = getNumber(datum, accessor, index)
+    if (raw == null) return
+
+    const value = Number(raw)
+    if (Number.isFinite(value)) entries.push({ value, index })
+  })
+  entries.sort((a, b) => a.value - b.value)
+  return { values: entries.map(d => d.value), indices: entries.map(d => d.index) }
+}
+
+export function findNearestNumericIndex (values: number[], value: number, direction: FindNearestDirection): number | undefined {
+  if (!values.length || !Number.isFinite(value)) return undefined
+  if (values.length === 1) return 0
+
+  const index = direction === FindNearestDirection.Right
+    ? bisectLeft(values, value, 0, values.length - 1)
+    : bisectRight(values, value, 1, values.length)
+
+  if (direction === FindNearestDirection.Right) return index
+  if (direction === FindNearestDirection.Left) return index - 1
+  if (index === values.length) return index - 1
+
+  return value - values[index - 1] > values[index] - value ? index : index - 1
 }
 
 export function getNearest<Datum> (
@@ -384,26 +404,10 @@ export function getNearest<Datum> (
   value: number,
   accessor: NumericAccessor<Datum>,
   direction: FindNearestDirection = FindNearestDirection.Auto
-): Datum {
-  if (data.length <= 1) return data[0]
-
-  const dataWithIndex = data.map((d, i) => ([d, i])) as [Datum, number][]
-  const dataWithIndexSorted = dataWithIndex
-    .sort(([a, i], [b, j]) => getNumber(a, accessor, i) - getNumber(b, accessor, j))
-  const values = dataWithIndexSorted.map(([d, i]) => getNumber(d, accessor, i))
-
-  const index = direction === FindNearestDirection.Right
-    ? bisectLeft(values, value, 0, data.length - 1)
-    : bisectRight(values, value, 1, data.length)
-
-  if (direction === FindNearestDirection.Right) {
-    return dataWithIndexSorted[index][0]
-  } else if (direction === FindNearestDirection.Left) {
-    return dataWithIndexSorted[index - 1][0]
-  }
-
-  // By default (`FindNearestDirection.Auto`) return the nearest value
-  return value - values[index - 1] > values[index] - value ? dataWithIndexSorted[index][0] : dataWithIndexSorted[index - 1][0]
+): Datum | undefined {
+  const { values, indices } = getSortedNumericValues(data, accessor)
+  const index = findNearestNumericIndex(values, value, direction)
+  return index === undefined ? undefined : data[indices[index]]
 }
 
 /** Finds the datum nearest to a point in the scaled (pixel) space, considering all the provided Y accessors
@@ -422,7 +426,6 @@ export function getNearest2D<Datum> (
   if (!data?.length || !xAccessor) return undefined
 
   const [pointX, pointY] = point
-  let nearestDatum: Datum | undefined
   let nearestIndex = -1
   let minDistanceSq = Infinity
 
@@ -431,7 +434,9 @@ export function getNearest2D<Datum> (
   // space (and invalidated on data / scale changes) would bring the lookup down to O(log n)
   for (let i = 0; i < data.length; i++) {
     const datum = data[i]
-    const x = xScale(getNumber(datum, xAccessor, i))
+    const xValue = getNumber(datum, xAccessor, i)
+    if (xValue == null) continue
+    const x = xScale(xValue)
     if (!isFinite(x)) continue
     const distanceXSq = (x - pointX) ** 2
 
@@ -445,7 +450,6 @@ export function getNearest2D<Datum> (
         const distanceSq = distanceXSq + (y - pointY) ** 2
         if (distanceSq < minDistanceSq) {
           minDistanceSq = distanceSq
-          nearestDatum = datum
           nearestIndex = i
         }
       }
@@ -459,14 +463,13 @@ export function getNearest2D<Datum> (
       const distanceSq = distanceXSq + (y - pointY) ** 2
       if (distanceSq < minDistanceSq) {
         minDistanceSq = distanceSq
-        nearestDatum = datum
         nearestIndex = i
       }
     }
   }
 
   if (nearestIndex === -1) return undefined
-  return { datum: nearestDatum, index: nearestIndex, distanceSq: minDistanceSq }
+  return { datum: data[nearestIndex], index: nearestIndex, distanceSq: minDistanceSq }
 }
 
 export function filterDataByRange<Datum> (
@@ -479,7 +482,7 @@ export function filterDataByRange<Datum> (
 
   const filteredData = data.filter((d, i) => {
     const value = getNumber(d, accessor, i)
-    return (value >= range[0]) && (value <= range[1])
+    return value != null && (value >= range[0]) && (value <= range[1])
   })
 
   if (includeNeighbors) {
@@ -487,7 +490,7 @@ export function filterDataByRange<Datum> (
     if (filteredData.length === 0) {
       const nearestLeft = getNearest(data, range[0], accessor, FindNearestDirection.Left)
       const nearestRight = getNearest(data, range[1], accessor, FindNearestDirection.Right)
-      return [nearestLeft, nearestRight].filter(Boolean)
+      return [nearestLeft, nearestRight].filter(isNotNil)
     }
 
     // Find indices of first and last filtered points in original data

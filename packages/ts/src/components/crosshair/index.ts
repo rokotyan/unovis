@@ -1,13 +1,24 @@
 import { BaseType, Selection, pointer } from 'd3-selection'
 import { easeLinear } from 'd3-ease'
-import { least, bisectLeft, bisectRight } from 'd3-array'
+import { least } from 'd3-array'
 
 // Core
 import { XYComponentCore } from '@/core/xy-component'
 import { Tooltip } from '@/components/tooltip'
 
 // Utils
-import { isNumber, isArray, getNumber, clamp, getStackedValues, getNearest2D, isFunction, isFiniteNumber } from '@/utils/data'
+import {
+  isNumber,
+  isArray,
+  getNumber,
+  clamp,
+  getStackedValues,
+  getNearest2D,
+  isFunction,
+  isFiniteNumber,
+  getSortedNumericValues,
+  findNearestNumericIndex,
+} from '@/utils/data'
 import { smartTransition, TopLevelSelection } from '@/utils/d3'
 import { getColor } from '@/utils/color'
 
@@ -52,14 +63,14 @@ export class Crosshair<Datum> extends XYComponentCore<Datum, CrosshairConfigInte
     baseline: undefined,
   }
 
-  private _colorKeys: string[] = []
-  public set colorKeys (colorKeys: string[]) { this._colorKeys = colorKeys }
-  public get colorKeys (): string[] { return this.config.colorKeys ?? this._colorKeys }
+  private _colorKeys: (string | undefined)[] = []
+  public set colorKeys (colorKeys: (string | undefined)[]) { this._colorKeys = colorKeys }
+  public get colorKeys (): (string | undefined)[] { return this.config.colorKeys ?? this._colorKeys }
 
   /** Data indices sorted by x value with the corresponding sorted values, so per-mousemove
    * nearest-datum lookups can bisect instead of re-sorting the dataset on every frame.
    * Invalidated when the data, config, or externally provided accessors change */
-  private _sortedDataCache: { values: (number | null | undefined)[]; indices: number[] } | null = null
+  private _sortedDataCache: { values: number[]; indices: number[] } | null = null
 
   public set accessors (accessors: CrosshairAccessors<Datum>) {
     this._accessors = accessors
@@ -147,36 +158,12 @@ export class Crosshair<Datum> extends XYComponentCore<Datum, CrosshairConfigInte
     this._sortedDataCache = null
   }
 
-  private _getSortedData (): { values: (number | null | undefined)[]; indices: number[] } {
-    if (!this._sortedDataCache) {
-      const data = this.datamodel.data ?? []
-      const x = this.accessors.x
-      const indices = data.map((_, i) => i)
-        .sort((a, b) => Number(getNumber(data[a], x, a)) - Number(getNumber(data[b], x, b)))
-      const values = indices.map(i => getNumber(data[i], x, i))
-      this._sortedDataCache = { values, indices }
-    }
-
-    return this._sortedDataCache
-  }
-
-  /** Returns the index (in the original data array) of the datum with the x value nearest
-   * to the provided one, bisecting over the sorted x values cache */
+  /** Returns the index in the original data array. The cache only holds usable X values. */
   private _getNearestDatumIndex (value: number, direction: FindNearestDirection = FindNearestDirection.Auto): number | undefined {
-    const data = this.datamodel.data
-    if (!data?.length || !this.accessors.x) return undefined
-    if (data.length === 1) return 0
-
-    const { values, indices } = this._getSortedData()
-    const index = direction === FindNearestDirection.Right
-      ? bisectLeft(values, value, 0, data.length - 1)
-      : bisectRight(values, value, 1, data.length)
-
-    if (direction === FindNearestDirection.Right) return indices[index]
-    if (direction === FindNearestDirection.Left) return indices[index - 1]
-
-    // By default (`FindNearestDirection.Auto`) return the index of the nearest value
-    return value - Number(values[index - 1]) > Number(values[index]) - value ? indices[index] : indices[index - 1]
+    this._sortedDataCache ??= getSortedNumericValues(this.datamodel.data, this.accessors.x)
+    const { values, indices } = this._sortedDataCache
+    const index = findNearestNumericIndex(values, Number(value), direction)
+    return index === undefined ? undefined : indices[index]
   }
 
   _render (customDuration?: number): void {
