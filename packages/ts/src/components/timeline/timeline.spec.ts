@@ -47,3 +47,21 @@ describe('Timeline touch scrolling (jsdom)', () => {
     expect(move.defaultPrevented).toBe(false)
   })
 })
+
+describe('Timeline line geometry', () => {
+  it('skips missing timestamps and keeps the original index for line accessors', () => {
+    const timeline = new Timeline<{ start?: number }>({
+      x: d => d.start,
+      lineDuration: 1,
+      lineCursor: (d, i) => i === 1 ? 'pointer' : 'default',
+      showRowLabels: false,
+    })
+
+    timeline.setData([{}, { start: 0 }])
+    timeline.render(0)
+
+    const lines = timeline.element.querySelectorAll<SVGRectElement>(`.${Timeline.selectors.line}`)
+    expect(lines).toHaveLength(1)
+    expect(lines[0].style.cursor).toBe('pointer')
+  })
+})
