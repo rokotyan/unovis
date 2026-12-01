@@ -43,7 +43,7 @@ export function kebabCase (str: string): string {
   return str.match(/[A-Z]{2,}(?=[A-Z][a-z0-9]*|\b)|[A-Z]?[a-z0-9]*|[A-Z]|[0-9]+/g)
     ?.filter(Boolean)
     .map(x => x.toLowerCase())
-    .join('-')
+    .join('-') ?? ''
 }
 
 export function escapeStringKeepHash (str: string): string {
@@ -142,6 +142,7 @@ export function wrapSVGText (
   width: number,
   separator: string | string[] = [' ', '-', '.', ',']
 ): void {
+  if (textElement.empty()) return
   const text = textElement.text()
   if (!text) return
 
@@ -160,7 +161,7 @@ export function wrapSVGText (
 
     const tspanText = `${tspanContent}${word}`
     tspan.text(tspanText)
-    const tspanWidth = getCachedComputedTextLength(tspan.node())
+    const tspanWidth = getCachedComputedTextLength(tspan.node()!)
     if (tspanWidth > width) {
       tspan.text(tspanContent.trim())
 
@@ -189,10 +190,12 @@ export function trimSVGText (
   maxWidth = 50,
   trimType = TrimMode.Middle,
   fastMode = false,
-  fontSize = toPx(window.getComputedStyle(svgTextSelection.node())?.fontSize || UNOVIS_TEXT_DEFAULT.fontSize),
+  fontSize?: number | null,
   fontWidthToHeightRatio = getFontWidthToHeightRatio()
 ): boolean {
-  const text = svgTextSelection.text() || ''
+  const node = svgTextSelection.node()
+  if (!node) return false
+  const text = node.textContent ?? ''
   const textLength = text.length
   if (!textLength) return false
 
@@ -200,7 +203,8 @@ export function trimSVGText (
     // Fast path: estimate width from a uniform per-character width. Cheap but
     // approximate — it ignores per-glyph width and the appended ellipsis, so the
     // result can slightly overflow `maxWidth`.
-    const textWidth = estimateStringPixelLength(text, fontSize, fontWidthToHeightRatio)
+    const fontSizePx = fontSize ?? toPx(window.getComputedStyle(node).fontSize) ?? UNOVIS_TEXT_DEFAULT.fontSize
+    const textWidth = estimateStringPixelLength(text, fontSizePx, fontWidthToHeightRatio)
     const tolerance = 1.1
     const maxCharacters = Math.ceil(textLength * maxWidth / (tolerance * textWidth))
     if (maxCharacters < textLength) {
@@ -213,7 +217,6 @@ export function trimSVGText (
   // Accurate path: measure the real rendered width and shrink until the trimmed
   // text (ellipsis included) actually fits. Binary search keeps this to ~log2(n)
   // measurements, and measurement is canvas-backed so each is cheap.
-  const node = svgTextSelection.node()
   if (getCachedComputedTextLength(node) <= maxWidth) return false
 
   let minCharacters = 0
@@ -251,6 +254,8 @@ export function estimateTextSize (
   fastMode = false,
   fontWidthToHeightRatio?: number
 ): { width: number; height: number } {
+  const node = svgTextSelection.node()
+  if (!node) return { width: 0, height: 0 }
   fontWidthToHeightRatio = fontWidthToHeightRatio || getFontWidthToHeightRatio()
   const tspanSelection = svgTextSelection.selectAll('tspan')
 
@@ -260,7 +265,7 @@ export function estimateTextSize (
   let width = 0
   if (tspanSelection.empty()) {
     const text = svgTextSelection.text()
-    width = fastMode ? estimateStringPixelLength(text, fontSize, fontWidthToHeightRatio) : getCachedComputedTextLength(svgTextSelection.node())
+    width = fastMode ? estimateStringPixelLength(text, fontSize, fontWidthToHeightRatio) : getCachedComputedTextLength(node)
   } else {
     for (const tspan of tspanSelection.nodes()) {
       const tspanText = (tspan as SVGTSpanElement).textContent
@@ -403,9 +408,9 @@ export function getWrappedText (
       // The very first line adds its own height without the leading; the first line of a subsequent
       // block also clears the previous block's last line and the margin between the blocks; the
       // following lines advance by the block's own line height. Mirrors `renderTextToTspanElements`.
-      if (k === 0 && !prevBlock) h += text.marginTop + text.fontSize
-      else if (k === 0) h += Math.max(prevBlock.marginBottom, text.marginTop) + prevBlock.fontSize * (prevBlock.lineHeight - 1) + text.fontSize
-      else h += dh
+      if (k > 0) h += dh
+      else if (prevBlock) h += Math.max(prevBlock.marginBottom, text.marginTop) + prevBlock.fontSize * (prevBlock.lineHeight - 1) + text.fontSize
+      else h += text.marginTop + text.fontSize
 
       if (height && (h + dh) > height && (k !== lines.length - 1)) {
         // Remove hyphen character from the end of the line if it's there
@@ -415,7 +420,7 @@ export function getWrappedText (
         }
 
         const lineWithEllipsis = `${line} …`
-        if (measure(lineWithEllipsis) < (text.width ?? width)) {
+        if (measure(lineWithEllipsis) < (text.width ?? width ?? Infinity)) {
           lines[k] = lineWithEllipsis
         } else {
           lines[k] = `${line.substr(0, line.length - 2)}…`
@@ -560,8 +565,8 @@ export function renderTextToSvgTextElement (
   dominantBaseline?: string
 ): UnovisWrappedText[] {
   const wrappedText = getWrappedText(text, options.width, undefined, options.fastMode, options.separator, options.wordBreak)
-  const textElementX = options.x ?? +textElement.getAttribute('x')
-  const textElementY = options.y ?? +textElement.getAttribute('y')
+  const textElementX = options.x ?? Number(textElement.getAttribute('x'))
+  const textElementY = options.y ?? Number(textElement.getAttribute('y'))
   const x = textElementX ?? 0
   let y = textElementY ?? 0
   if (options.textAlign) {
@@ -606,21 +611,22 @@ export function renderTextIntoFrame (
 ): void {
   const wrappedText = getWrappedText(text, frameOptions.width, frameOptions.height, frameOptions.fastMode, frameOptions.separator, frameOptions.wordBreak)
 
-  const x = frameOptions.textAlign === TextAlign.Center ? frameOptions.width / 2
-    : frameOptions.textAlign === TextAlign.Right ? frameOptions.width : 0
+  const width = frameOptions.width ?? 0
+  const x = frameOptions.textAlign === TextAlign.Center ? width / 2
+    : frameOptions.textAlign === TextAlign.Right ? width : 0
 
   let y = 0
   const height = estimateWrappedTextHeight(wrappedText)
 
   // If the frame has height, the text will be vertically aligned within the frame.
   // If not, the text will be aligned against the `y` position of the frame.
-  const dh = frameOptions.height - height
+  const dh = frameOptions.height === undefined ? 0 : frameOptions.height - height
   y = frameOptions.verticalAlign === VerticalAlign.Middle ? dh / 2
     : frameOptions.verticalAlign === VerticalAlign.Bottom ? dh : 0
 
 
   const textEl = document.createElementNS(SVG_NAMESPACE, 'text')
-  textEl.setAttribute('text-anchor', getTextAnchorFromTextAlign(frameOptions.textAlign))
+  textEl.setAttribute('text-anchor', getTextAnchorFromTextAlign(frameOptions.textAlign ?? TextAlign.Left))
   if (frameOptions.x || frameOptions.y) {
     textEl.setAttribute('transform', `translate(${frameOptions.x ?? 0},${frameOptions.y ?? 0})`)
   }

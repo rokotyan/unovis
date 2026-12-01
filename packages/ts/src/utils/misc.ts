@@ -32,9 +32,8 @@ export function getCSSVariableValue (s: string | null | undefined, context: HTML
     cssVariableCache.set(context, elementCache)
   }
 
-  if (elementCache.has(variableName)) {
-    return elementCache.get(variableName)
-  }
+  const cached = elementCache.get(variableName)
+  if (cached !== undefined) return cached
 
   const value = getComputedStyle(context).getPropertyValue(variableName)
   elementCache.set(variableName, value)
@@ -43,7 +42,7 @@ export function getCSSVariableValue (s: string | null | undefined, context: HTML
 
 export function getCSSVariableValueInPixels (s: string, context: HTMLElement | SVGElement): number {
   const val = getCSSVariableValue(s, context)
-  return toPx(val)
+  return toPx(val) ?? 0
 }
 
 export function getPixelValue (v: string | number): number | null {

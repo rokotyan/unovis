@@ -8,7 +8,6 @@ export function getHTMLTransform (el: HTMLElement): number[] {
   const match2D = styleTransform.match(/matrix\((.*?)\)/)
 
   // If neither regex matched, return [0, 0, 0]
-  if (!match3D && !match2D) return [0, 0, 0]
 
   // If matrix3d matched, parse the values and return them
   if (match3D) {
@@ -17,6 +16,7 @@ export function getHTMLTransform (el: HTMLElement): number[] {
   }
 
   // If matrix matched, parse the values and return them, with 0 as the third value
+  if (!match2D) return [0, 0, 0]
   const values = match2D[1].split(',').map(d => parseFloat(d.trim()))
   values.push(0)
   return values.slice(0, 3)

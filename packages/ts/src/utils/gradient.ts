@@ -67,7 +67,7 @@ function normalizeColorKey (color: string): string {
 
 function getStopColor (stop: GradientStop, color: string | null): string {
   const c = stop.color ?? color
-  if (!stop.colorShift) return c
+  if (!c || !stop.colorShift) return c ?? ''
   const pct = Math.round(Math.min(1, Math.abs(stop.colorShift)) * 100)
   return `color-mix(in srgb, ${c} ${100 - pct}%, ${stop.colorShift > 0 ? 'white' : 'black'})`
 }
@@ -165,7 +165,7 @@ export function getGradientFillValue (
     stops.map(s => `${s.offset}:${s.opacity ?? 1}:${s.colorShift ?? 0}:${s.color ? normalizeColorKey(s.color) : ''}`).join(';'),
     baseColor ? normalizeColorKey(baseColor) : '',
   ].join('|')
-  const scope = context.closest<SVGElement>('g, svg')
+  const scope = context?.closest<SVGElement>('g, svg') ?? svg
   const id = `${GRADIENT_ID_PREFIX}-${getScopeNonce(scope)}-${toLetters(hashString(recipe))}`
 
   const defs = getGradientDefs(scope)

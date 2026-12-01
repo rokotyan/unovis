@@ -78,7 +78,7 @@ function getFontInfo (el: Element): UnovisFontInfo {
   info = {
     font: `${style.fontStyle || 'normal'} ${style.fontWeight || 'normal'} ${fontSize} ${fontFamily}`,
     fontFamily,
-    fontSizePx: toPx(fontSize),
+    fontSizePx: toPx(fontSize) ?? UNOVIS_TEXT_DEFAULT_FONT_SIZE,
   }
 
   addToCache(classChainFontCache, chainKey, info)

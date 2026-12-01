@@ -5,8 +5,8 @@ import { scaleOrdinal } from 'd3-scale'
 import { colors, getCSSColorVariable } from '@/styles/colors'
 
 // Utils
-import { ColorAccessor, ColorFunction } from '@/types/accessor'
-import { isFunction, isNumber } from '@/utils/data'
+import { ColorAccessor } from '@/types/accessor'
+import { isArray, isFiniteNumber, isFunction, isNumber, isString } from '@/utils/data'
 import { isStringCSSVariable, getCSSVariableValue } from '@/utils/misc'
 
 type RGBColor = { r: number; g: number; b: number }
@@ -25,25 +25,25 @@ export function getColor<T> (
   key?: string | boolean, // Todo: Remove (key === true) in Unovis 2.0. We have is only for backward compatibility, it used to be `dontFallbackToCssVar`
   options?: {
     dontFallbackToCssVar?: boolean;
-    colorFn?: ColorFunction;
+    colorFn?: (key: string | number) => string | null;
   }
 ): string | null {
   // If accessor is an array and index is provided, return the value at the index
-  if (Array.isArray(accessorOrValue) && isFinite(index)) return accessorOrValue[index % accessorOrValue.length]
+  if (isArray(accessorOrValue) && isFiniteNumber(index)) return accessorOrValue[index % accessorOrValue.length] ?? null
 
   // If accessor is a function, call it and return the result
   let value: string | null | undefined
   if (isFunction(accessorOrValue)) {
-    value = accessorOrValue(d, index, key as string) as (string | null | undefined)
+    value = accessorOrValue(d, index ?? 0, isString(key) ? key : undefined)
   } else {
-    value = accessorOrValue as string | null | undefined
+    value = isString(accessorOrValue) ? accessorOrValue : undefined
   }
   if (value) return value
 
   // If key is provided, return the color for the key
   const colorScale = options?.colorFn ?? UnovisColorScale
-  if (typeof key === 'string' && key) {
-    return colorScale(key as string)
+  if (isString(key) && key) {
+    return colorScale(key)
   }
 
   // Todo: Remove (key === true) in Unovis 2.0. We have is only for backward compatibility.
@@ -74,16 +74,17 @@ export function hexToBrightness (hex: string): number {
   return rgbToBrightness(rgb)
 }
 
-export function getHexValue (s: string, context: HTMLElement | SVGElement): string {
+export function getHexValue (s: string | null | undefined, context: HTMLElement | SVGElement): string | undefined {
+  if (!isString(s)) return undefined
   const hex = isStringCSSVariable(s) ? getCSSVariableValue(s, context) : s
   return color(hex)?.formatHex()
 }
 
-export function rgbaToRgb (rgba: string, backgroundColor?: string): RGBColor {
+export function rgbaToRgb (rgba: string, backgroundColor?: string): RGBColor | undefined {
   const rgb = color(rgba)?.rgb()
   if (!rgb || rgb.opacity === 1) return rgb
   const alpha = 1 - rgb.opacity
-  const bg = color(backgroundColor ?? '#fff').rgb()
+  const bg = (backgroundColor ? color(backgroundColor)?.rgb() : undefined) ?? { r: 255, g: 255, b: 255 }
   return {
     r: Math.round((rgb.opacity * (rgb.r / 255) + (alpha * (bg.r / 255))) * 255),
     g: Math.round((rgb.opacity * (rgb.g / 255) + (alpha * (bg.g / 255))) * 255),
