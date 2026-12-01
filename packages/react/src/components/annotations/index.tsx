@@ -4,7 +4,7 @@ import { Annotations } from '@unovis/ts/components/annotations'
 import { AnnotationsConfigInterface } from '@unovis/ts/components/annotations/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -56,4 +56,4 @@ function VisAnnotationsFC (props: VisAnnotationsProps, fRef: ForwardedRef<VisAnn
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisAnnotations: ((props: VisAnnotationsProps) => JSX.Element | null) = React.memo(React.forwardRef(VisAnnotationsFC), arePropsEqual)
+export const VisAnnotations: ((props: VisAnnotationsProps) => JSX.Element | null) = memoComponent(forwardComponentRef(VisAnnotationsFC), arePropsEqual)

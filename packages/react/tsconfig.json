@@ -31,8 +31,6 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "importHelpers": true,
-    "strictFunctionTypes": false
+    "forceConsistentCasingInFileNames": true
   }
 }

@@ -4,7 +4,7 @@ import { GroupedBar } from '@unovis/ts/components/grouped-bar'
 import { GroupedBarConfigInterface } from '@unovis/ts/components/grouped-bar/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisGroupedBarFC<Datum> (props: VisGroupedBarProps<Datum>, fRef: Forward
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisGroupedBar: (<Datum>(props: VisGroupedBarProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisGroupedBarFC), arePropsEqual)
+export const VisGroupedBar: (<Datum>(props: VisGroupedBarProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisGroupedBarFC), arePropsEqual)

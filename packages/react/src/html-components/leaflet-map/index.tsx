@@ -5,7 +5,7 @@ import { LeafletMapConfigInterface } from '@unovis/ts/components/leaflet-map/con
 import { GenericDataRecord } from '@unovis/ts/types/data'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 
 // Types
 import { VisComponentElement } from 'src/types/dom'
@@ -56,4 +56,4 @@ function VisLeafletMapFC<Datum extends GenericDataRecord> (props: VisLeafletMapP
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisLeafletMap: (<Datum extends GenericDataRecord>(props: VisLeafletMapProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisLeafletMapFC), arePropsEqual)
+export const VisLeafletMap: (<Datum extends GenericDataRecord>(props: VisLeafletMapProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisLeafletMapFC), arePropsEqual)

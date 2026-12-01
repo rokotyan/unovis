@@ -4,7 +4,7 @@ import { Boxplot } from '@unovis/ts/components/boxplot'
 import { BoxplotConfigInterface } from '@unovis/ts/components/boxplot/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisBoxplotFC<Datum> (props: VisBoxplotProps<Datum>, fRef: ForwardedRef<
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisBoxplot: (<Datum>(props: VisBoxplotProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisBoxplotFC), arePropsEqual)
+export const VisBoxplot: (<Datum>(props: VisBoxplotProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisBoxplotFC), arePropsEqual)

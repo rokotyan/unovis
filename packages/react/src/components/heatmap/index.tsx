@@ -4,7 +4,7 @@ import { Heatmap } from '@unovis/ts/components/heatmap'
 import { HeatmapConfigInterface } from '@unovis/ts/components/heatmap/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisHeatmapFC<Datum> (props: VisHeatmapProps<Datum>, fRef: ForwardedRef<
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisHeatmap: (<Datum>(props: VisHeatmapProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisHeatmapFC), arePropsEqual)
+export const VisHeatmap: (<Datum>(props: VisHeatmapProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisHeatmapFC), arePropsEqual)

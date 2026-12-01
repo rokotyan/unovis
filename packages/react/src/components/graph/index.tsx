@@ -5,7 +5,7 @@ import { GraphConfigInterface } from '@unovis/ts/components/graph/config'
 import { GraphInputNode, GraphInputLink } from '@unovis/ts/types/graph'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -59,4 +59,4 @@ function VisGraphFC<N extends GraphInputNode, L extends GraphInputLink> (props: 
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisGraph: (<N extends GraphInputNode, L extends GraphInputLink>(props: VisGraphProps<N, L>) => JSX.Element | null) = React.memo(React.forwardRef(VisGraphFC), arePropsEqual)
+export const VisGraph: (<N extends GraphInputNode, L extends GraphInputLink>(props: VisGraphProps<N, L>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisGraphFC), arePropsEqual)

@@ -4,7 +4,7 @@ import { StackedBar } from '@unovis/ts/components/stacked-bar'
 import { StackedBarConfigInterface } from '@unovis/ts/components/stacked-bar/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisStackedBarFC<Datum> (props: VisStackedBarProps<Datum>, fRef: Forward
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisStackedBar: (<Datum>(props: VisStackedBarProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisStackedBarFC), arePropsEqual)
+export const VisStackedBar: (<Datum>(props: VisStackedBarProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisStackedBarFC), arePropsEqual)

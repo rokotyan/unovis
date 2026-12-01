@@ -4,7 +4,7 @@ import { Treemap } from '@unovis/ts/components/treemap'
 import { TreemapConfigInterface } from '@unovis/ts/components/treemap/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisTreemapFC<Datum> (props: VisTreemapProps<Datum>, fRef: ForwardedRef<
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisTreemap: (<Datum>(props: VisTreemapProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisTreemapFC), arePropsEqual)
+export const VisTreemap: (<Datum>(props: VisTreemapProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisTreemapFC), arePropsEqual)

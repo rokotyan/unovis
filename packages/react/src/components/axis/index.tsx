@@ -4,7 +4,7 @@ import { Axis } from '@unovis/ts/components/axis'
 import { AxisConfigInterface } from '@unovis/ts/components/axis/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisAxisFC<Datum> (props: VisAxisProps<Datum>, fRef: ForwardedRef<VisAxi
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisAxis: (<Datum>(props: VisAxisProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisAxisFC), arePropsEqual)
+export const VisAxis: (<Datum>(props: VisAxisProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisAxisFC), arePropsEqual)

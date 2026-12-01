@@ -4,7 +4,7 @@ import { CircularBar } from '@unovis/ts/components/circular-bar'
 import { CircularBarConfigInterface } from '@unovis/ts/components/circular-bar/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisCircularBarFC<Datum> (props: VisCircularBarProps<Datum>, fRef: Forwa
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisCircularBar: (<Datum>(props: VisCircularBarProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisCircularBarFC), arePropsEqual)
+export const VisCircularBar: (<Datum>(props: VisCircularBarProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisCircularBarFC), arePropsEqual)

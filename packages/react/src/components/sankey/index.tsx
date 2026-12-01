@@ -5,7 +5,7 @@ import { SankeyConfigInterface } from '@unovis/ts/components/sankey/config'
 import { SankeyInputNode, SankeyInputLink } from '@unovis/ts/components/sankey/types'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -59,4 +59,4 @@ function VisSankeyFC<N extends SankeyInputNode, L extends SankeyInputLink> (prop
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisSankey: (<N extends SankeyInputNode, L extends SankeyInputLink>(props: VisSankeyProps<N, L>) => JSX.Element | null) = React.memo(React.forwardRef(VisSankeyFC), arePropsEqual)
+export const VisSankey: (<N extends SankeyInputNode, L extends SankeyInputLink>(props: VisSankeyProps<N, L>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisSankeyFC), arePropsEqual)

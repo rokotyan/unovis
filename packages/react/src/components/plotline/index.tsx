@@ -4,7 +4,7 @@ import { Plotline } from '@unovis/ts/components/plotline'
 import { PlotlineConfigInterface } from '@unovis/ts/components/plotline/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -56,4 +56,4 @@ function VisPlotlineFC<Datum> (props: VisPlotlineProps<Datum>, fRef: ForwardedRe
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisPlotline: (<Datum>(props: VisPlotlineProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisPlotlineFC), arePropsEqual)
+export const VisPlotline: (<Datum>(props: VisPlotlineProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisPlotlineFC), arePropsEqual)

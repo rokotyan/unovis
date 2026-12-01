@@ -4,7 +4,7 @@ import { RollingPinLegend } from '@unovis/ts/components/rolling-pin-legend'
 import { RollingPinLegendConfigInterface } from '@unovis/ts/components/rolling-pin-legend/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 
 // Types
 import { VisComponentElement } from 'src/types/dom'
@@ -54,4 +54,4 @@ function VisRollingPinLegendFC (props: VisRollingPinLegendProps, fRef: Forwarded
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisRollingPinLegend: ((props: VisRollingPinLegendProps) => JSX.Element | null) = React.memo(React.forwardRef(VisRollingPinLegendFC), arePropsEqual)
+export const VisRollingPinLegend: ((props: VisRollingPinLegendProps) => JSX.Element | null) = memoComponent(forwardComponentRef(VisRollingPinLegendFC), arePropsEqual)

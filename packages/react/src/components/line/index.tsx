@@ -4,7 +4,7 @@ import { Line } from '@unovis/ts/components/line'
 import { LineConfigInterface } from '@unovis/ts/components/line/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisLineFC<Datum> (props: VisLineProps<Datum>, fRef: ForwardedRef<VisLin
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisLine: (<Datum>(props: VisLineProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisLineFC), arePropsEqual)
+export const VisLine: (<Datum>(props: VisLineProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisLineFC), arePropsEqual)

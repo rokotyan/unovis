@@ -4,7 +4,7 @@ import { FlowLegend } from '@unovis/ts/components/flow-legend'
 import { FlowLegendConfigInterface } from '@unovis/ts/components/flow-legend/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 
 // Types
 import { VisComponentElement } from 'src/types/dom'
@@ -54,4 +54,4 @@ function VisFlowLegendFC (props: VisFlowLegendProps, fRef: ForwardedRef<VisFlowL
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisFlowLegend: ((props: VisFlowLegendProps) => JSX.Element | null) = React.memo(React.forwardRef(VisFlowLegendFC), arePropsEqual)
+export const VisFlowLegend: ((props: VisFlowLegendProps) => JSX.Element | null) = memoComponent(forwardComponentRef(VisFlowLegendFC), arePropsEqual)

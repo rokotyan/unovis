@@ -1,5 +1,5 @@
 // eslint-disable-next-line no-use-before-define
-import React, { ReactNode, useEffect, useMemo, useRef, useState, PropsWithChildren } from 'react'
+import React, { useEffect, useMemo, useRef, PropsWithChildren } from 'react'
 import { SingleContainer } from '@unovis/ts/containers/single-container'
 import { SingleContainerConfigInterface } from '@unovis/ts/containers/single-container/config'
 import { ComponentCore } from '@unovis/ts/core/component'
@@ -7,7 +7,7 @@ import { Tooltip } from '@unovis/ts/components/tooltip'
 import { Annotations } from '@unovis/ts/components/annotations'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, memoComponent } from 'src/utils/react'
 import { VisContainerContext, VisContainerContextValue } from 'src/utils/container'
 
 // Types
@@ -118,4 +118,4 @@ function VisSingleContainerFC<Data> (props: PropsWithChildren<VisSingleContainer
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
 export const VisSingleContainer: (<Data>(props: PropsWithChildren<VisSingleContainerProps<Data>>) => JSX.Element | null) =
-  React.memo(VisSingleContainerFC, arePropsEqual)
+  memoComponent(VisSingleContainerFC, arePropsEqual)

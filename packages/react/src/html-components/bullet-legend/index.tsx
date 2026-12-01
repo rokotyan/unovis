@@ -4,7 +4,7 @@ import { BulletLegend } from '@unovis/ts/components/bullet-legend'
 import { BulletLegendConfigInterface } from '@unovis/ts/components/bullet-legend/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 
 // Types
 import { VisComponentElement } from 'src/types/dom'
@@ -54,4 +54,4 @@ function VisBulletLegendFC (props: VisBulletLegendProps, fRef: ForwardedRef<VisB
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisBulletLegend: ((props: VisBulletLegendProps) => JSX.Element | null) = React.memo(React.forwardRef(VisBulletLegendFC), arePropsEqual)
+export const VisBulletLegend: ((props: VisBulletLegendProps) => JSX.Element | null) = memoComponent(forwardComponentRef(VisBulletLegendFC), arePropsEqual)

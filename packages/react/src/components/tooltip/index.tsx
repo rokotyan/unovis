@@ -4,7 +4,7 @@ import { Tooltip } from '@unovis/ts/components/tooltip'
 import { TooltipConfigInterface } from '@unovis/ts/components/tooltip/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -56,4 +56,4 @@ function VisTooltipFC (props: VisTooltipProps, fRef: ForwardedRef<VisTooltipRef>
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisTooltip: ((props: VisTooltipProps) => JSX.Element | null) = React.memo(React.forwardRef(VisTooltipFC), arePropsEqual)
+export const VisTooltip: ((props: VisTooltipProps) => JSX.Element | null) = memoComponent(forwardComponentRef(VisTooltipFC), arePropsEqual)

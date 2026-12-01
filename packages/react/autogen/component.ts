@@ -43,7 +43,7 @@ import React, { ForwardedRef, ReactElement, Ref, useImperativeHandle, useEffect,
 ${importStatements.map(s => `import { ${s.elements.join(', ')} } from '${s.source}'`).join('\n')}
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'${containerRenderImport}
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'${containerRenderImport}
 
 // Types
 import { VisComponentElement } from 'src/types/dom'
@@ -91,6 +91,6 @@ ${containerRenderHook}
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const Vis${componentName}: (${genericsDefStr}(props: Vis${componentName}Props${genericsStr}) => JSX.Element | null) = React.memo(React.forwardRef(Vis${componentName}FC), arePropsEqual)
+export const Vis${componentName}: (${genericsDefStr}(props: Vis${componentName}Props${genericsStr}) => JSX.Element | null) = memoComponent(forwardComponentRef(Vis${componentName}FC), arePropsEqual)
 `
 }

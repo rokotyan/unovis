@@ -5,7 +5,7 @@ import { ChordDiagramConfigInterface } from '@unovis/ts/components/chord-diagram
 import { ChordInputNode, ChordInputLink } from '@unovis/ts/components/chord-diagram/types'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -59,4 +59,4 @@ function VisChordDiagramFC<N extends ChordInputNode, L extends ChordInputLink> (
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisChordDiagram: (<N extends ChordInputNode, L extends ChordInputLink>(props: VisChordDiagramProps<N, L>) => JSX.Element | null) = React.memo(React.forwardRef(VisChordDiagramFC), arePropsEqual)
+export const VisChordDiagram: (<N extends ChordInputNode, L extends ChordInputLink>(props: VisChordDiagramProps<N, L>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisChordDiagramFC), arePropsEqual)

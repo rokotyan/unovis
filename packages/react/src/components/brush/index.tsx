@@ -4,7 +4,7 @@ import { Brush } from '@unovis/ts/components/brush'
 import { BrushConfigInterface } from '@unovis/ts/components/brush/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisBrushFC<Datum> (props: VisBrushProps<Datum>, fRef: ForwardedRef<VisB
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisBrush: (<Datum>(props: VisBrushProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisBrushFC), arePropsEqual)
+export const VisBrush: (<Datum>(props: VisBrushProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisBrushFC), arePropsEqual)

@@ -4,7 +4,7 @@ import { Scatter } from '@unovis/ts/components/scatter'
 import { ScatterConfigInterface } from '@unovis/ts/components/scatter/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisScatterFC<Datum> (props: VisScatterProps<Datum>, fRef: ForwardedRef<
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisScatter: (<Datum>(props: VisScatterProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisScatterFC), arePropsEqual)
+export const VisScatter: (<Datum>(props: VisScatterProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisScatterFC), arePropsEqual)

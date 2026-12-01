@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/naming-convention */
-import React, { ReactNode, useEffect, useMemo, useRef, useState, PropsWithChildren } from 'react'
+import React, { useEffect, useMemo, useRef, PropsWithChildren } from 'react'
 import { XYContainer } from '@unovis/ts/containers/xy-container'
 import { XYContainerConfigInterface } from '@unovis/ts/containers/xy-container/config'
 import { XYComponentCore } from '@unovis/ts/core/xy-component'
@@ -10,7 +10,7 @@ import { AxisType } from '@unovis/ts/components/axis/types'
 import { Annotations } from '@unovis/ts/components/annotations'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, memoComponent } from 'src/utils/react'
 import { VisContainerContext, VisContainerContextValue } from 'src/utils/container'
 
 // Types
@@ -132,4 +132,4 @@ export function VisXYContainerFC<Datum> (props: PropsWithChildren<VisXYContainer
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
 export const VisXYContainer: (<Datum>(props: PropsWithChildren<VisXYContainerProps<Datum>>) => JSX.Element | null) =
-  React.memo(VisXYContainerFC, arePropsEqual)
+  memoComponent(VisXYContainerFC, arePropsEqual)

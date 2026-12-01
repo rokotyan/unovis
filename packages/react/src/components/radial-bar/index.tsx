@@ -4,7 +4,7 @@ import { RadialBar } from '@unovis/ts/components/radial-bar'
 import { RadialBarConfigInterface } from '@unovis/ts/components/radial-bar/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisRadialBarFC<Datum> (props: VisRadialBarProps<Datum>, fRef: Forwarded
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisRadialBar: (<Datum>(props: VisRadialBarProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisRadialBarFC), arePropsEqual)
+export const VisRadialBar: (<Datum>(props: VisRadialBarProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisRadialBarFC), arePropsEqual)

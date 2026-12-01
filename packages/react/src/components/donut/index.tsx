@@ -4,7 +4,7 @@ import { Donut } from '@unovis/ts/components/donut'
 import { DonutConfigInterface } from '@unovis/ts/components/donut/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisDonutFC<Datum> (props: VisDonutProps<Datum>, fRef: ForwardedRef<VisD
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisDonut: (<Datum>(props: VisDonutProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisDonutFC), arePropsEqual)
+export const VisDonut: (<Datum>(props: VisDonutProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisDonutFC), arePropsEqual)

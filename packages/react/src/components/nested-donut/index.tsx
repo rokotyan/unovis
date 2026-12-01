@@ -4,7 +4,7 @@ import { NestedDonut } from '@unovis/ts/components/nested-donut'
 import { NestedDonutConfigInterface } from '@unovis/ts/components/nested-donut/config'
 
 // Utils
-import { arePropsEqual } from 'src/utils/react'
+import { arePropsEqual, forwardComponentRef, memoComponent } from 'src/utils/react'
 import { useContainerRenderOnUpdate } from 'src/utils/container'
 
 // Types
@@ -58,4 +58,4 @@ function VisNestedDonutFC<Datum> (props: VisNestedDonutProps<Datum>, fRef: Forwa
 
 // We export a memoized component to avoid unnecessary re-renders
 //  and define its type explicitly to help react-docgen-typescript to extract information about props
-export const VisNestedDonut: (<Datum>(props: VisNestedDonutProps<Datum>) => JSX.Element | null) = React.memo(React.forwardRef(VisNestedDonutFC), arePropsEqual)
+export const VisNestedDonut: (<Datum>(props: VisNestedDonutProps<Datum>) => JSX.Element | null) = memoComponent(forwardComponentRef(VisNestedDonutFC), arePropsEqual)
