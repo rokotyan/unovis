@@ -38,6 +38,8 @@ export class ComponentCore<
     };
   } = {}
 
+  private _isDestroyed = false
+
   /** Default configuration */
   protected _defaultConfig: ConfigInterface = ComponentDefaultConfig as ConfigInterface
   /** Component width in pixels. This property is set automatically by the container. */
@@ -49,7 +51,7 @@ export class ComponentCore<
   /** Container height in pixels. This property is set automatically by the container. */
   protected _containerHeight: number | undefined = undefined
   /** Container margin in pixels. This property is set automatically by the container. */
-  protected _containerMargin: Spacing = { top: 0, bottom: 0, left: 0, right: 0 }
+  protected _containerMargin: Required<Spacing> = { top: 0, bottom: 0, left: 0, right: 0 }
   /** Color scale for the component. This property is set automatically by the container. */
   protected _colorFunction: ColorFunction | undefined = undefined
 
@@ -61,11 +63,11 @@ export class ComponentCore<
 
   /** Set the container margin. Called automatically by containers. */
   setContainerMargin (margin: Spacing): void {
-    this._containerMargin = margin
+    this._containerMargin = { top: margin.top ?? 0, bottom: margin.bottom ?? 0, left: margin.left ?? 0, right: margin.right ?? 0 }
   }
 
   /** Set the color scale for the component. Called automatically by containers. */
-  setColorFunction (colorFunction: ColorFunction): void {
+  setColorFunction (colorFunction: ColorFunction | undefined): void {
     this._colorFunction = colorFunction
   }
 
@@ -77,6 +79,8 @@ export class ComponentCore<
   _setCustomAttributesThrottled = throttle(this._setCustomAttributes, 500)
 
   constructor (type = ComponentType.SVG) {
+    this.config = this._defaultConfig
+    this.prevConfig = this.config
     if (type === ComponentType.SVG) {
       this.element = document.createElementNS('http://www.w3.org/2000/svg', 'g')
     } else {
@@ -138,6 +142,7 @@ export class ComponentCore<
 
   private _setCustomAttributes (): void {
     const attributeMap = this.config.attributes
+    if (!attributeMap) return
 
     Object.keys(attributeMap).forEach(className => {
       Object.keys(attributeMap[className]).forEach(attr => {
@@ -203,10 +208,10 @@ export class ComponentCore<
     this._setCustomAttributesThrottled.cancel()
     this._onDestroy()
     this.g?.remove()
-    this.element = undefined
+    this._isDestroyed = true
   }
 
   public isDestroyed (): boolean {
-    return !this.element
+    return this._isDestroyed
   }
 }

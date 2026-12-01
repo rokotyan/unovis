@@ -107,7 +107,7 @@ export class XYContainer<Datum> extends ContainerCore {
     return clamp(this.containerHeight - margin.top - margin.bottom, 0, Number.POSITIVE_INFINITY)
   }
 
-  public setData (data: Datum[], preventRender?: boolean): void {
+  public setData (data: Datum[] | undefined, preventRender?: boolean): void {
     const { components, config } = this
     if (!data) return
 
@@ -155,8 +155,8 @@ export class XYContainer<Datum> extends ContainerCore {
     this.setData(this.datamodel.data, true)
 
     // Set up the axes
-    if (containerConfig.xAxis) this.config.xAxis.config.type = AxisType.X
-    if (containerConfig.yAxis) this.config.yAxis.config.type = AxisType.Y
+    if (containerConfig.xAxis) containerConfig.xAxis.config.type = AxisType.X
+    if (containerConfig.yAxis) containerConfig.yAxis.config.type = AxisType.Y
 
     // Set up the tooltip
     const tooltip = this.config.tooltip
@@ -303,16 +303,13 @@ export class XYContainer<Datum> extends ContainerCore {
     config.annotations?.render()
 
     this._firstRender = false
-    config.onRenderComplete?.(this.svg.node(), margin, this._componentsBleed, this.containerWidth, this.containerHeight, this.width, this.height)
+    config.onRenderComplete?.(this.element, margin, this._componentsBleed, this.containerWidth, this.containerHeight, this.width, this.height)
   }
 
   private _setScales<T extends XYComponentCore<Datum>> (...components: T[]): void {
-    const { config } = this
-    if (!components) return
-
-    // Set the X and Y scales
-    if (config.xScale) components.forEach(c => c.setScale(ScaleDimension.X, config.xScale))
-    if (config.yScale) components.forEach(c => c.setScale(ScaleDimension.Y, config.yScale))
+    const { xScale, yScale } = this.config
+    if (xScale) components.forEach(c => c.setScale(ScaleDimension.X, xScale))
+    if (yScale) components.forEach(c => c.setScale(ScaleDimension.Y, yScale))
   }
 
   private _updateScalesDomain<T extends XYComponentCore<Datum>> (...components: T[]): void {
@@ -324,9 +321,10 @@ export class XYContainer<Datum> extends ContainerCore {
     // Loop over all the dimensions
     Object.values(ScaleDimension).forEach((dimension: ScaleDimension) => {
       const [min, max] = extent(
-        mergeArrays(
+        mergeArrays<number | undefined>(
           componentsWithDomain.map(c => c.getDataExtent(dimension, config.scaleByDomain))
-        ) as number[]
+        ),
+        value => value
       ) // Components with undefined dimension accessors will return [undefined, undefined] but d3.extent will take care of that
 
       const configuredDomain = dimension === ScaleDimension.Y ? config.yDomain : config.xDomain
@@ -385,7 +383,7 @@ export class XYContainer<Datum> extends ContainerCore {
     }
   }
 
-  private _renderAxes (duration: number): void {
+  private _renderAxes (duration?: number): void {
     const { config: { xAxis, yAxis } } = this
     const margin = this._getMargin()
 

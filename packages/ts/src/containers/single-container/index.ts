@@ -17,7 +17,7 @@ import { SingleContainerDefaultConfig, SingleContainerConfigInterface, SingleCon
 
 export class SingleContainer<Data> extends ContainerCore {
   protected _defaultConfig = SingleContainerDefaultConfig as SingleContainerResolvedConfig<Data>
-  public component: ComponentCore<Data>
+  public component: ComponentCore<Data> | undefined
   public config: SingleContainerResolvedConfig<Data> = this._defaultConfig
 
   constructor (element: HTMLElement, config?: SingleContainerConfigInterface<Data>, data?: Data) {
@@ -25,7 +25,6 @@ export class SingleContainer<Data> extends ContainerCore {
 
     if (config) {
       this.updateContainer(config, true)
-      this.component = config.component
     }
 
     if (data) {
@@ -54,7 +53,7 @@ export class SingleContainer<Data> extends ContainerCore {
     const tooltip = containerConfig.tooltip
     if (tooltip) {
       if (!tooltip.hasContainer()) tooltip.setContainer(this._container)
-      tooltip.setComponents([this.component])
+      tooltip.setComponents(this.component ? [this.component] : [])
     }
 
     // Sync the SVG children with the updated configuration, touching only the elements that changed
@@ -78,7 +77,7 @@ export class SingleContainer<Data> extends ContainerCore {
   }
 
   public updateComponent (componentConfig: ComponentConfigInterface, preventRender?: boolean): void {
-    this.component.setConfig(componentConfig)
+    this.component?.setConfig(componentConfig)
     if (!preventRender) this.render()
   }
 
@@ -103,7 +102,7 @@ export class SingleContainer<Data> extends ContainerCore {
     const { config, component } = this
     if (!isExtendedSizeComponent(component)) return 1
 
-    const componentWidth = component.getWidth() + config.margin.left + config.margin.right
+    const componentWidth = component.getWidth() + (config.margin.left ?? 0) + (config.margin.right ?? 0)
     return this.width / componentWidth
   }
 
@@ -119,14 +118,14 @@ export class SingleContainer<Data> extends ContainerCore {
     const { config, component } = this
     super._render(duration)
 
-    component.g.attr('transform', `translate(${config.margin.left},${config.margin.top})`)
-    component.render(duration)
+    component?.g.attr('transform', `translate(${config.margin.left ?? 0},${config.margin.top ?? 0})`)
+    component?.render(duration)
     config.annotations?.render(duration)
 
     if (config.tooltip) config.tooltip.update()
     // Let a touch drag move the Tooltip instead of scrolling the page (see the `followTouchMove` Tooltip option)
     this.svg.style('touch-action', config.tooltip?.followsTouchMove() ? 'pinch-zoom' : null)
-    config.onRenderComplete?.(this.svg.node(), config.margin, this.containerWidth, this.containerHeight, this.width, this.height)
+    config.onRenderComplete?.(this.element, config.margin, this.containerWidth, this.containerHeight, this.width, this.height)
   }
 
   // Re-defining the `render()` function to handle different sizing techniques (`Sizing.Extend` and `Sizing.FitWidth`)
@@ -138,8 +137,8 @@ export class SingleContainer<Data> extends ContainerCore {
     if ((sizing === Sizing.Extend || sizing === Sizing.FitWidth) && isExtendedSizeComponent(component)) {
       const fitToWidth = sizing === Sizing.FitWidth
 
-      const componentWidth = component.getWidth() + config.margin.left + config.margin.right
-      const componentHeight = component.getHeight() + config.margin.top + config.margin.bottom
+      const componentWidth = component.getWidth() + (config.margin.left ?? 0) + (config.margin.right ?? 0)
+      const componentHeight = component.getHeight() + (config.margin.top ?? 0) + (config.margin.bottom ?? 0)
       const scale = fitToWidth ? this.getFitWidthScale() : 1
 
       const currentWidth = this.svg.attr('width')

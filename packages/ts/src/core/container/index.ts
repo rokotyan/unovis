@@ -8,7 +8,7 @@ import { Sizing } from '@/types/component'
 import { Spacing } from '@/types/spacing'
 
 // Utils
-import { isEqual, clamp, mergeByReference } from '@/utils/data'
+import { isEqual, clamp, isNotNil, mergeByReference } from '@/utils/data'
 import { getPixelValue } from '@/utils/misc'
 
 // Config
@@ -20,18 +20,18 @@ import * as s from './style'
 export class ContainerCore {
   public svg: Selection<SVGSVGElement, unknown, null, undefined>
   public element: SVGSVGElement
-  public prevConfig: ContainerConfigInterface
+  public prevConfig: ContainerConfigInterface | undefined
   public config: ContainerResolvedConfig
 
   protected _defaultConfig: ContainerResolvedConfig = ContainerDefaultConfig
   protected _container: HTMLElement
-  protected _renderAnimationFrameId: number
+  protected _renderAnimationFrameId: number | undefined
   protected _isFirstRender = true
   protected _resizeObserver: ResizeObserver | undefined
-  protected _resizeObserverAnimationFrameId: number
+  protected _resizeObserverAnimationFrameId: number | undefined
   protected _svgDefs: Selection<SVGDefsElement, unknown, null, undefined>
   protected _svgDefsExternal: Selection<SVGDefsElement, unknown, null, undefined>
-  private _containerSize: { width: number; height: number }
+  private _containerSize: { width: number; height: number } | undefined
   private _renderPromise: Promise<void> | null = null
   private _renderPromiseResolve: (() => void) | null = null
 
@@ -39,7 +39,7 @@ export class ContainerCore {
   static DEFAULT_CONTAINER_HEIGHT = 300
 
   constructor (element: HTMLElement) {
-    this._renderAnimationFrameId = null
+    this.config = this._defaultConfig
     this._container = element
 
     // Setting `role` attribute to `image` to make the container accessible
@@ -58,7 +58,7 @@ export class ContainerCore {
 
     this._svgDefs = this.svg.append('defs')
     this._svgDefsExternal = this.svg.append('defs')
-    this.element = this.svg.node()
+    this.element = this.svg.node()!
   }
 
   public updateContainer<T extends ContainerConfigInterface> (config: T): void {
@@ -69,7 +69,7 @@ export class ContainerCore {
     // Add `svgDefs` if provided in the config
     if (config?.svgDefs !== this.prevConfig?.svgDefs) {
       this._svgDefsExternal.selectAll('*').remove()
-      this._svgDefsExternal.html(config.svgDefs)
+      this._svgDefsExternal.html(config.svgDefs ?? null)
     }
   }
 
@@ -125,7 +125,7 @@ export class ContainerCore {
 
     // Schedule the actual rendering in the next frame. Multiple `render()` calls within
     // one frame are batched and share a single completion promise
-    cancelAnimationFrame(this._renderAnimationFrameId)
+    if (this._renderAnimationFrameId !== undefined) cancelAnimationFrame(this._renderAnimationFrameId)
     if (!this._renderPromise) {
       this._renderPromise = new Promise(resolve => { this._renderPromiseResolve = resolve })
     }
@@ -160,11 +160,11 @@ export class ContainerCore {
   }
 
   get width (): number {
-    return clamp(this.containerWidth - this.config.margin.left - this.config.margin.right, 0, Number.POSITIVE_INFINITY)
+    return clamp(this.containerWidth - (this.config.margin.left ?? 0) - (this.config.margin.right ?? 0), 0, Number.POSITIVE_INFINITY)
   }
 
   get height (): number {
-    return clamp(this.containerHeight - this.config.margin.top - this.config.margin.bottom, 0, Number.POSITIVE_INFINITY)
+    return clamp(this.containerHeight - (this.config.margin.top ?? 0) - (this.config.margin.bottom ?? 0), 0, Number.POSITIVE_INFINITY)
   }
 
   protected _removeAllChildren (): void {
@@ -178,7 +178,7 @@ export class ContainerCore {
    * that are no longer present. Unlike a full detach + re-append, this doesn't interrupt
    * CSS transitions or reset the internal state of unaffected elements */
   protected _reconcileChildren (desiredChildren: (Element | null | undefined)[]): void {
-    const desired = desiredChildren.filter(Boolean)
+    const desired = desiredChildren.filter(isNotNil)
     const desiredSet = new Set(desired)
 
     // Remove the children that are no longer present
@@ -221,7 +221,7 @@ export class ContainerCore {
     this._resizeObserver = new ResizeObserver((entries, observer) => {
       // Using request animation frame to avoid multiple resize events when scrollbars appear/disappear
       // See more: https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver#observation_errors
-      cancelAnimationFrame(this._resizeObserverAnimationFrameId)
+      if (this._resizeObserverAnimationFrameId !== undefined) cancelAnimationFrame(this._resizeObserverAnimationFrameId)
       this._resizeObserverAnimationFrameId = requestAnimationFrame(() => {
         const resizedContainerRect = this._container.getBoundingClientRect()
         const resizedContainerSize = { width: resizedContainerRect.width, height: resizedContainerRect.height }
@@ -238,8 +238,8 @@ export class ContainerCore {
   }
 
   public destroy (): void {
-    cancelAnimationFrame(this._renderAnimationFrameId)
-    cancelAnimationFrame(this._resizeObserverAnimationFrameId)
+    if (this._renderAnimationFrameId !== undefined) cancelAnimationFrame(this._renderAnimationFrameId)
+    if (this._resizeObserverAnimationFrameId !== undefined) cancelAnimationFrame(this._resizeObserverAnimationFrameId)
     this._resizeObserver?.disconnect()
     this.svg.remove()
 
