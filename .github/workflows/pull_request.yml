@@ -15,6 +15,8 @@ jobs:
     - run: pnpm --filter @unovis/ts typecheck:strict
     - run: pnpm run build && pnpm run build:dev
     - run: pnpm --filter @unovis/ts typecheck:declarations
+    - run: pnpm --filter @unovis/angular --filter @unovis/react --filter @unovis/solid typecheck:strict
+    - run: pnpm --filter @unovis/dev check
     # Fail when a typical chart's gzip size grows; see packages/ts/size-check.ts
     - run: pnpm run size:ts
 
