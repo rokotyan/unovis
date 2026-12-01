@@ -1,7 +1,6 @@
 <script setup lang="ts" generic="T">
 import { SingleContainer } from '@unovis/ts/containers/single-container'
 import { SingleContainerConfigInterface } from '@unovis/ts/containers/single-container/config'
-import { ComponentCore } from '@unovis/ts/core/component'
 import { Tooltip } from '@unovis/ts/components/tooltip'
 import { Annotations } from '@unovis/ts/components/annotations'
 import { onUnmounted, ref, shallowRef, provide, watch, toRefs, watchEffect, shallowReactive, toRaw } from 'vue'
@@ -50,7 +49,7 @@ onUnmounted(() => chart.value?.destroy())
 
 provide(componentAccessorKey, {
   data,
-  update: (c: ComponentCore<T>) => config.component = c,
+  update: c => { config.component = c },
   destroy: () => config.component = undefined,
   dirty,
 })

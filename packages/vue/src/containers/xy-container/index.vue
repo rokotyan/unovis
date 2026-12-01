@@ -57,15 +57,21 @@ onUnmounted(() => chart.value?.destroy())
 
 provide(componentAccessorKey, {
   data,
-  update: (c: XYComponentCore<T>) => config.components = [...config.components!, c],
+  update: c => {
+    if (c instanceof XYComponentCore) config.components = [...(config.components ?? []), c]
+  },
   destroy: () => config.components = config.components?.filter(c => !c.isDestroyed()),
   dirty,
 })
 
 provide(axisAccessorKey, {
   data,
-  update: (c: Axis<T>) => config[`${c.config.type}Axis`] = c,
-  destroy: (c) => { config[`${c}Axis`] = undefined },
+  update: (c: Axis<T>) => {
+    if (c.config.type) config[`${c.config.type}Axis`] = c
+  },
+  destroy: type => {
+    if (type) config[`${type}Axis`] = undefined
+  },
   dirty,
 })
 
