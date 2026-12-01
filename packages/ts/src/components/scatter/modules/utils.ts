@@ -16,7 +16,7 @@ import { ScatterPoint, ScatterPointGroupNode } from '../types'
 // Config
 import { ScatterResolvedConfig } from '../config'
 
-export function isLabelPositionCenter (labelPosition: Position | `${Position}`): boolean {
+export function isLabelPositionCenter (labelPosition: Position | `${Position}` | null): boolean {
   return (labelPosition !== Position.Top) && (labelPosition !== Position.Bottom) &&
   (labelPosition !== Position.Left) && (labelPosition !== Position.Right)
 }
@@ -26,7 +26,7 @@ export function getCentralLabelFontSize (pointDiameter: number, textLength: numb
 }
 
 export function getLabelShift (
-  labelPosition: `${Position}`,
+  labelPosition: `${Position}` | null,
   pointDiameter: number,
   labelPadding = 5
 ): [number, number] {
@@ -46,7 +46,7 @@ export function getLabelShift (
 
 export function getEstimatedLabelBBox<Datum> (
   d: ScatterPoint<Datum>,
-  labelPosition: Position | `${Position}`,
+  labelPosition: Position | `${Position}` | null,
   xScale: ContinuousScale,
   yScale: ContinuousScale,
   fontSizePx: number
@@ -97,7 +97,9 @@ export function collideLabels<Datum> (
     if (!group1Node._labelVisible || isLabelPositionCenter(label1Position as Position)) return
 
     const label1 = select<SVGGElement, ScatterPoint<Datum>>(group1Node).select<SVGTextElement>('text')
-    const label1FontSize = getCachedFontSizePx(label1.node())
+    const label1Node = label1.node()
+    if (!label1Node) return
+    const label1FontSize = getCachedFontSizePx(label1Node)
 
     // Calculate bounding rect of point's label
     const label1BoundingRect = getEstimatedLabelBBox(datum1, label1Position as Position, xScale, yScale, label1FontSize)
@@ -123,8 +125,9 @@ export function collideLabels<Datum> (
 
       // If there's no intersection, check for collision with the second point's label
       const label2Visible = group2Node._labelVisible
-      if (!intersect && label2Visible) {
-        const label2FontSize = getCachedFontSizePx(label2.node())
+      const label2Node = label2.node()
+      if (!intersect && label2Visible && label2Node) {
+        const label2FontSize = getCachedFontSizePx(label2Node)
         const label2Position = getValue(datum2, config.labelPosition, datum2._point.pointIndex)
         const label2BoundingRect = getEstimatedLabelBBox(datum2, label2Position as Position, xScale, yScale, label2FontSize)
 

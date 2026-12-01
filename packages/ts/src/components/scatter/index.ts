@@ -1,11 +1,22 @@
 import { Selection, select } from 'd3-selection'
-import { max, min } from 'd3-array'
+import { max } from 'd3-array'
 
 // Core
 import { XYComponentCore } from '@/core/xy-component'
 
 // Utils
-import { isNumber, getExtent, getNumber, getSeriesKeys, getString, isArray, flatten, getValue, areArraysShallowEqual } from '@/utils/data'
+import {
+  isNumber,
+  isFiniteNumber,
+  getExtent,
+  getNumber,
+  getSeriesKeys,
+  getString,
+  isArray,
+  flatten,
+  getValue,
+  areArraysShallowEqual,
+} from '@/utils/data'
 import { getColor } from '@/utils/color'
 import { getPattern, getFillPatternValue } from '@/utils/pattern'
 import { smartTransition, seriesJoinKey, UNOVIS_SERIES_KEY_ATTR } from '@/utils/d3'
@@ -46,9 +57,9 @@ export class Scatter<Datum> extends XYComponentCore<Datum, ScatterConfigInterfac
 
   private _pointData: ScatterPoint<Datum>[][] = []
   private _pointDataCacheKey: unknown[] | undefined
-  private _points: Selection<SVGGElement, ScatterPoint<Datum>, SVGGElement, ScatterPoint<Datum>[]>
-  private _sizeScale: ContinuousScale
-  private _collideLabelsAnimFrameId: ReturnType<typeof requestAnimationFrame>
+  private _points: Selection<SVGGElement, ScatterPoint<Datum>, SVGGElement, ScatterPoint<Datum>[]> | undefined
+  private _sizeScale: ContinuousScale = this.config.sizeScale.copy()
+  private _collideLabelsAnimFrameId: ReturnType<typeof requestAnimationFrame> | undefined
 
   constructor (config?: ScatterConfigInterface<Datum>) {
     super()
@@ -85,8 +96,8 @@ export class Scatter<Datum> extends XYComponentCore<Datum, ScatterConfigInterfac
     this._updatePointData()
     const pointDataFlat: ScatterPoint<Datum>[] = flatten(this._pointData)
 
-    const yRangeStart = min(this.yScale.range())
-    const yRangeEnd = max(this.yScale.range())
+    const yRangeStart = Math.min(...this.yScale.range())
+    const yRangeEnd = Math.max(...this.yScale.range())
     const xRangeStart = this.xScale.range()[0]
     const xRangeEnd = this.xScale.range()[1]
 
@@ -173,20 +184,21 @@ export class Scatter<Datum> extends XYComponentCore<Datum, ScatterConfigInterfac
   }
 
   private _resolveLabelOverlap (): void {
+    const points = this._points
     // If label config is not defined, no labels will be shown
-    if (!this.config.label) return
+    if (!this.config.label || !points) return
 
     if (!this.config.labelHideOverlapping) {
-      const label = this._points.selectAll<SVGTextElement, ScatterPoint<Datum>>('text')
+      const label = points.selectAll<SVGTextElement, ScatterPoint<Datum>>('text')
       label.attr('opacity', null)
       return
     }
 
-    cancelAnimationFrame(this._collideLabelsAnimFrameId)
+    if (this._collideLabelsAnimFrameId !== undefined) cancelAnimationFrame(this._collideLabelsAnimFrameId)
     this._collideLabelsAnimFrameId = requestAnimationFrame(() => {
       // Filter out points that don't have a label
-      const pointsSelectionWithLabels = this._points.filter(d => !!d._point.label)
-      collideLabels(pointsSelectionWithLabels, this.config, this.xScale, this.yScale)
+      const pointsSelectionWithLabels = this._points?.filter(d => !!d._point.label)
+      if (pointsSelectionWithLabels) collideLabels(pointsSelectionWithLabels, this.config, this.xScale, this.yScale)
     })
   }
 
@@ -194,7 +206,8 @@ export class Scatter<Datum> extends XYComponentCore<Datum, ScatterConfigInterfac
     const { config, datamodel } = this
 
     this._sizeScale = config.sizeScale.copy()
-    this._sizeScale.domain(getExtent(datamodel.data, config.size))
+    const [minSize, maxSize] = getExtent(datamodel.data, config.size)
+    if (minSize !== undefined && maxSize !== undefined) this._sizeScale.domain([minSize, maxSize])
     this._sizeScale.range(config.sizeRange ?? [0, 0])
   }
 
@@ -205,7 +218,7 @@ export class Scatter<Datum> extends XYComponentCore<Datum, ScatterConfigInterfac
     const yDomain = this.yScale.domain().map((d: number | Date) => +d) // Convert Date to number
     const yAccessors = (isArray(config.y) ? config.y : [config.y]) as NumericAccessor<Datum>[]
 
-    const maxSizeValue = max<number>(flatten(yAccessors.map((y, j) => data?.map(d => getNumber(d, config.size, j)))))
+    const maxSizeValue = max(flatten(yAccessors.map((y, j) => data.map(d => getNumber(d, config.size, j)))), value => value) ?? 0
     const maxSizePx = config.sizeRange ? this._sizeScale(maxSizeValue) : maxSizeValue
 
     const maxSizeXDomain = (this.xScale.invert(maxSizePx) as number) - (this.xScale.invert(0) as number)
@@ -220,7 +233,9 @@ export class Scatter<Datum> extends XYComponentCore<Datum, ScatterConfigInterfac
         if (xValue == null || yValue == null) return acc
 
         const pointSize = getNumber(d, config.size, i)
-        const pointSizeScaled = config.sizeRange ? this._sizeScale(pointSize) : pointSize
+        if (pointSize === undefined || (pointSize === null && config.sizeRange)) return acc
+        const pointSizeScaled = config.sizeRange ? this._sizeScale(pointSize ?? 0) : pointSize ?? 0
+        if (!isFiniteNumber(pointSizeScaled)) return acc
         const pointSizeXDomain = (this.xScale.invert(pointSizeScaled) as number) - (this.xScale.invert(0) as number)
         const pointSizeYDomain = Math.abs((this.yScale.invert(pointSizeScaled) as number) - (this.yScale.invert(0) as number))
 
@@ -239,12 +254,12 @@ export class Scatter<Datum> extends XYComponentCore<Datum, ScatterConfigInterfac
               color: getColor(d, config.color, j, config.colorKeys?.[j], colorOptions),
               mask: getFillPatternValue(getPattern(d, config.pattern, j)),
               strokeColor: getColor(d, config.strokeColor, j, config.colorKeys?.[j], colorOptionsNoFallback),
-              strokeWidthPx: getNumber(d, config.strokeWidth, j),
+              strokeWidthPx: getNumber(d, config.strokeWidth, j) ?? null,
               shape: getString(d, config.shape, j) as SymbolType,
-              label: getString(d, config.label, j),
+              label: getString(d, config.label, j) ?? null,
               labelColor: getColor(d, config.labelColor, j, config.colorKeys?.[j], colorOptionsNoFallback),
               labelPosition: getValue(d, config.labelPosition, i) as Position,
-              cursor: getString(d, config.cursor, j),
+              cursor: getString(d, config.cursor, j) ?? null,
               groupIndex: j,
               pointIndex: i,
             },

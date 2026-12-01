@@ -62,8 +62,9 @@ export function updateLabels<Datum> (
 
     // Label
     if (!labelColor) {
-      const hex = color(isStringCSSVariable(backgroundColor) ? getCSSVariableValue(backgroundColor, group.node()) : backgroundColor)?.hex()
-      const brightness = hexToBrightness(hex)
+      const resolvedColor = isStringCSSVariable(backgroundColor) ? getCSSVariableValue(backgroundColor, elements[i]) : backgroundColor
+      const hex = resolvedColor ? color(resolvedColor)?.hex() : undefined
+      const brightness = hexToBrightness(hex ?? '')
       labelColor = brightness > config.labelTextBrightnessRatio
         ? 'var(--vis-xy-label-text-color-dark)'
         : 'var(--vis-xy-label-text-color-light)'
@@ -91,14 +92,15 @@ export function removeLabels<Datum> (
     .remove()
 }
 
-export function getLabelPosition (value: number, positioning: XYLabelPositioning, scale: ContinuousScale): number {
+export function getLabelPosition (value: number | null | undefined, positioning: XYLabelPositioning | string | null | undefined, scale: ContinuousScale): number {
   switch (positioning) {
-    case XYLabelPositioning.DataSpace: return scale(value) ?? 0
-    case XYLabelPositioning.AbsolutePx: return value
+    case XYLabelPositioning.DataSpace: return scale(value ?? NaN) ?? 0
+    case XYLabelPositioning.AbsolutePx: return value ?? NaN
     case XYLabelPositioning.AbsolutePercentage: {
       const scaleRange = scale.range()
-      return scaleRange[0] + (scaleRange[1] - scaleRange[0]) * value / 100
+      return scaleRange[0] + (scaleRange[1] - scaleRange[0]) * (value ?? NaN) / 100
     }
+    default: return NaN
   }
 }
 
@@ -113,6 +115,7 @@ export function getLabelRenderProps<Datum> (
 ): XYLabelRenderProps {
   const colorOptions = { colorFn: colorFunction }
   const isCluster = Array.isArray(data)
+  const colorKey = index === undefined ? undefined : config.colorKeys?.[index]
   const fontSize = isCluster
     ? (getNumber(data as XYLabel<Datum>[], config.clusterFontSize) ?? getCSSVariableValueInPixels('var(--vis-xy-label-cluster-font-size)', el))
     : (getNumber(data as Datum, config.labelFontSize) ?? getCSSVariableValueInPixels('var(--vis-xy-label-font-size)', el))
@@ -123,11 +126,11 @@ export function getLabelRenderProps<Datum> (
   if (backgroundWidth < backgroundHeight) backgroundWidth = backgroundHeight
 
   const x = isCluster
-    ? mean(data as XYLabel<Datum>[], d => d._screen.x)
+    ? (mean(data as XYLabel<Datum>[], d => d._screen.x) ?? NaN)
     : getLabelPosition(getNumber(data as Datum, config.x), getValue<Datum, XYLabelPositioning>(data as Datum, config.xPositioning), xScale)
 
   const y = isCluster
-    ? mean(data as XYLabel<Datum>[], d => d._screen.y)
+    ? (mean(data as XYLabel<Datum>[], d => d._screen.y) ?? NaN)
     : getLabelPosition(getNumber(data as Datum, config.y), getValue<Datum, XYLabelPositioning>(data as Datum, config.yPositioning), yScale)
 
   return {
@@ -135,9 +138,9 @@ export function getLabelRenderProps<Datum> (
     y,
     fontSize,
     labelText,
-    labelColor: isCluster ? getColor(data as XYLabel<Datum>[], config.clusterLabelColor) : getColor(data as Datum, config.color, index, config.colorKeys?.[index], { colorFn: () => null }),
-    backgroundColor: isCluster ? getColor(data as XYLabel<Datum>[], config.clusterBackgroundColor) : getColor(data as Datum, config.backgroundColor, index, config.colorKeys?.[index], colorOptions),
-    cursor: isCluster ? getString(data as XYLabel<Datum>[], config.clusterCursor) : getString(data as Datum, config.cursor),
+    labelColor: isCluster ? getColor(data as XYLabel<Datum>[], config.clusterLabelColor) : getColor(data as Datum, config.color, index, colorKey, { colorFn: () => null }),
+    backgroundColor: isCluster ? getColor(data as XYLabel<Datum>[], config.clusterBackgroundColor) : getColor(data as Datum, config.backgroundColor, index, colorKey, colorOptions),
+    cursor: (isCluster ? getString(data as XYLabel<Datum>[], config.clusterCursor) : getString(data as Datum, config.cursor)) ?? null,
     width: backgroundWidth,
     height: backgroundHeight,
   }

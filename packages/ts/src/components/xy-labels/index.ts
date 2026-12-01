@@ -67,6 +67,7 @@ export class XYLabels<Datum> extends XYComponentCore<Datum, XYLabelsConfigInterf
       const props = getLabelRenderProps(d, this.element, config, this.xScale, this.yScale, i, this._colorFunction)
 
       if (
+        Number.isFinite(props.x) && Number.isFinite(props.y) &&
         ((xPositioning !== XYLabelPositioning.DataSpace) || isNumberWithinRange(props.x, xRange)) &&
         ((yPositioning !== XYLabelPositioning.DataSpace) || isNumberWithinRange(props.y, yRange))
       ) {
@@ -88,8 +89,9 @@ export class XYLabels<Datum> extends XYComponentCore<Datum, XYLabelsConfigInterf
         const label2 = labelsNonOverlapping[j]
         const isIntersecting = rectIntersect(label1._screen, label2._screen)
         if (isIntersecting) {
-          if (!clusterMap.has(label1)) clusterMap.set(label1, [label1])
-          clusterMap.get(label1).push(label2)
+          const cluster = clusterMap.get(label1)
+          if (cluster) cluster.push(label2)
+          else clusterMap.set(label1, [label1, label2])
           labelsNonOverlapping.splice(j, 1)
           j -= 1
         }
