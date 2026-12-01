@@ -7,19 +7,24 @@
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "strict": true,
-    "skipLibCheck": false,
+    "skipLibCheck": true,
+    "typeRoots": ["./node_modules/@types", "../../node_modules/@types"],
     "paths": {
       "@src/*": ["./src/*"],
       "@unovis/ts": ["../ts/src/"],
       "@unovis/ts/*": ["../ts/src/*"],
+      "@unovis/react": ["./src/capture/react.tsx"],
+      "@unovis/react/*": ["../react/src/*"],
+      "@unovis/shared/*": ["../shared/*"],
+      "src/utils/*": ["../react/src/utils/*"],
+      "src/types/*": ["../react/src/types/*"],
       "@/*": ["../ts/src/*"]
     },
     "types": [
       "node",
-      "webpack-env",
-      "cypress",
-      "@percy/cypress"
+      "webpack-env"
     ],
     "plugins": [{ "name": "typescript-plugin-css-modules" }]
-  }
+  },
+  "include": ["src", "../ts/*.d.ts", "../react/src/*.d.ts"]
 }

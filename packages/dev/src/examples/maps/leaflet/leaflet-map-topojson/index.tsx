@@ -1,6 +1,5 @@
 import React, { useCallback } from 'react'
 import { VisLeafletMap } from '@unovis/react'
-import { useAppContext } from '@src/AppContext'
 import { WorldMapTopoJSON } from '@unovis/ts/maps'
 import { mapStyleDark, mapStyleLight } from '../leaflet-map-colorMap/data'
 
@@ -9,7 +8,6 @@ export const subTitle = 'WorldMapTopoJSON on top of a Leaflet map'
 
 
 export const component = (): React.ReactNode => {
-  const { isDarkTheme } = useAppContext()
   const data = [
     { id: 'Seattle', latitude: 47.6062, longitude: -122.3321 },
     { id: 'Billerica', latitude: 42.5584, longitude: -71.2689 },

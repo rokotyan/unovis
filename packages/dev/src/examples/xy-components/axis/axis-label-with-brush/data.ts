@@ -6,12 +6,12 @@ export type DataRecord = {
   fra: number;
   idn: number;
   ind: number;
-  rus: number;
+  rus: number | null;
   usa: number;
 }
 
 export type GroupItem = {
-  key: keyof DataRecord;
+  key: Exclude<keyof DataRecord, 'year'>;
   name: string;
 }
 

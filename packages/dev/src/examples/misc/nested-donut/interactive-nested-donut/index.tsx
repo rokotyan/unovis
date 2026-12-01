@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react'
 import { NestedDonut, NestedDonutSegment } from '@unovis/ts'
+import { NestedDonutSegmentLabelAlignment } from '@unovis/ts/components/nested-donut/types'
 import { VisSingleContainer, VisNestedDonut } from '@unovis/react'
 import { generateNestedData, NestedDatum } from '@src/utils/data'
 import { ExampleViewerDurationProps } from '@src/components/ExampleViewer/index'
@@ -36,7 +37,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         layers={[
           (d: NestedDatum) => d.group,
           (d: NestedDatum) => d.subgroup,
-          (d: NestedDatum) => d.value,
+          (d: NestedDatum) => d.value?.toString(),
         ]}
         events={{
           [NestedDonut.selectors.segment]: {
@@ -47,7 +48,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
           },
         }}
         layerSettings={useCallback((i: number) => i < currentLevel
-          ? { width: '10%', labelAlignment: 'straight' }
+          ? { width: '10%', labelAlignment: NestedDonutSegmentLabelAlignment.Straight }
           : { width: `${(80 - currentLevel * 10) / (3 - currentLevel)}%` },
         [currentLevel])}
         showBackground={true}

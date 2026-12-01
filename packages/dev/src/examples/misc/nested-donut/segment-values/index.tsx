@@ -59,9 +59,9 @@ const nestedDonutData: Datum[] = [
 const sortFns: SortFn<NestedDonutSegment<Datum>>[] = [
   { label: 'Default' },
   { label: 'Alphabetic (by Key)', compare: (a, b) => a.data.key.localeCompare(b.data.key) },
-  { label: 'By Value (ascending)', compare: (a, b) => a.value - b.value },
-  { label: 'By Value (descending)', compare: (a, b) => b.value - a.value },
-  { label: 'By Child Count', compare: (a, b) => b.children.length - a.children.length },
+  { label: 'By Value (ascending)', compare: (a, b) => (a.value ?? 0) - (b.value ?? 0) },
+  { label: 'By Value (descending)', compare: (a, b) => (b.value ?? 0) - (a.value ?? 0) },
+  { label: 'By Child Count', compare: (a, b) => (b.children?.length ?? 0) - (a.children?.length ?? 0) },
 ]
 export const component = (props: ExampleViewerDurationProps): React.ReactNode => {
   const [sortIndex, setSortIndex] = useComponentState('example', 'sortIndex', 0)

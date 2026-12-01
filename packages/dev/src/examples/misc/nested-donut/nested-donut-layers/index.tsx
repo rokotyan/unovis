@@ -12,7 +12,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
     layers: [
       (d: NestedDatum) => d.group,
       (d: NestedDatum) => d.subgroup,
-      (d: NestedDatum) => d.value,
+      (d: NestedDatum) => d.value?.toString(),
     ],
     layerPadding: 10,
     layerSettings: (i: number) => [

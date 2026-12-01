@@ -35,7 +35,7 @@ function observeMap (map: LeafletMap, status: HTMLSpanElement): () => void {
       let idle = gl.loaded() && !gl.isMoving()
       const loading = (): void => { idle = false; setBusy(true, 'Waiting for MapLibre rendering') }
       const settled = (): void => { idle = true; check() }
-      const error = (event: { error: Error }): void => fail(`MapLibre: ${event.error.message}`)
+      const error = (event: { error: { message: string } }): void => fail(`MapLibre: ${event.error.message}`)
       const contextLost = (): void => fail('MapLibre WebGL context lost')
       const canvas = gl.getCanvas()
       gl.on('dataloading', loading)

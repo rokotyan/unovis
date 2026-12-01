@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react'
 import { BulletLegendItemInterface, FitMode } from '@unovis/ts'
+import type { BrushConfigInterface } from '@unovis/ts/components/brush/config'
 import { VisXYContainer, VisAxis, VisBrush, VisGroupedBar, VisBulletLegend } from '@unovis/react'
 import { data, groups, GroupItem, DataRecord } from './data'
 
@@ -9,7 +10,7 @@ export const subTitle = 'Trim and Wrap'
 type LegendItem = BulletLegendItemInterface & GroupItem
 const legendItems: LegendItem[] = groups.map(g => ({ ...g, inactive: false }))
 
-export const component = (props: ExampleViewerDurationProps): React.ReactNode => {
+export const component = (): React.ReactNode => {
   const [domain, setDomain] = useState<[number, number]>([1980, 1990])
   const [duration, setDuration] = useState<number | undefined>(undefined)
   const [items, setItems] = useState(legendItems)
@@ -18,14 +19,15 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
     items.map(i => (d: DataRecord) => i.inactive ? null : d[i.key])
   , [items])
 
-  const updateDomain = useCallback((selection: [number, number], _, userDriven: boolean) => {
-    if (userDriven) {
+  const updateDomain = useCallback<NonNullable<BrushConfigInterface<unknown>['onBrush']>>((selection, _, userDriven) => {
+    if (selection && userDriven) {
       setDuration(0) // We set duration to 0 to update the main chart immediately (without animation) after the brush event
       setDomain(selection)
     }
   }, [])
 
-  const updateItems = useCallback((item: LegendItem, i: number) => {
+  const updateItems = useCallback((_: BulletLegendItemInterface, i: number) => {
+    const item = items[i]
     const newItems = [...items]
     newItems[i] = { ...item, inactive: !item.inactive }
     setDuration(undefined) // Enabling default animation duration for legend interactions

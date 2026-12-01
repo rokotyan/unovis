@@ -28,7 +28,7 @@ const generateData = (): TreemapExampleDatum[] => {
 }
 
 export const component = (): React.ReactElement => {
-  const [data, setData] = useState(() => generateData(0))
+  const [data, setData] = useState(generateData)
 
   const handleUpdate = (): void => {
     setData(generateData())

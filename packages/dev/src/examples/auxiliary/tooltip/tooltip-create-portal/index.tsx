@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Position, Scatter, Tooltip } from '@unovis/ts'
+import { Position, Scatter } from '@unovis/ts'
 import { VisXYContainer, VisAxis, VisScatter, VisTooltip } from '@unovis/react'
 
 import { XYDataRecord } from '@src/utils/data'
+import type { ExampleViewerDurationProps } from '@src/components/ExampleViewer'
 import { createPortal } from 'react-dom'
 
 export const title = 'Tooltip Rendered in Portal'
@@ -63,7 +64,6 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         container={document.body}
         horizontalPlacement={Position.Auto}
         verticalPlacement={Position.Auto}
-        duration={props.duration}
         triggers={useMemo(() => ({
           [Scatter.selectors.point]: (d: XYDataRecord) => {
             setHoveredDatum(d)

@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect } from 'react'
 import { BulletLegendItemInterface, BulletShape } from '@unovis/ts'
 import { VisBulletLegend, VisXYContainer, VisScatter, VisAxis } from '@unovis/react'
 import { generateStackedDataRecords, StackedDataRecord } from '@src/utils/data'
+import type { ExampleViewerDurationProps } from '@src/components/ExampleViewer'
 
 export const title = 'Shape Legend'
 export const subTitle = 'with Scatter Plot'
@@ -13,7 +14,7 @@ const shapes = Object.values(BulletShape)
 
 export const component = (props: ExampleViewerDurationProps): React.ReactNode => {
   const x = (d: StackedDataRecord): number => d.x
-  const shape = (_, i: number): string => shapes[i % shapes.length]
+  const shape = (_: unknown, i = 0): BulletShape => shapes[i % shapes.length]
 
   const [accessors, setAccessors] = useState<(null | ((d: StackedDataRecord) => number))[]>()
   const [legendItems, setLegendItems] = useState(items)

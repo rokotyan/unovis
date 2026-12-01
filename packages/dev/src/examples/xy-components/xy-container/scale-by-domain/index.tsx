@@ -1,6 +1,7 @@
 import React from 'react'
 import { VisXYContainer, VisArea, VisLine, VisAxis, VisCrosshair, VisStackedBar, VisScatter } from '@unovis/react'
 import { ExampleViewerDurationProps } from '@src/components/ExampleViewer/index'
+import type { XYContainerConfigInterface } from '@unovis/ts/containers/xy-container/config'
 
 export const title = 'Scale by Domain'
 export const subTitle = 'XY component comparison'
@@ -14,7 +15,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
     { },
     { scaleByDomain: true },
     { scaleByDomain: true, xDomain: [1, 5] },
-  ]
+  ] satisfies XYContainerConfigInterface<{ x: number; y: number }>[]
   const components = [VisArea, VisLine, VisStackedBar, VisScatter]
   return (<>
     {components.map(// eslint-disable-next-line @typescript-eslint/naming-convention

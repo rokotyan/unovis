@@ -11,8 +11,6 @@ const FMT_MONTH_DAY_HH_MM: Intl.DateTimeFormatOptions = { month: 'short', day: '
 const FMT_MONTH_DAY: Intl.DateTimeFormatOptions = { month: 'short', day: '2-digit' }
 const FMT_MONTH_DAY_YEAR: Intl.DateTimeFormatOptions = { month: 'short', day: '2-digit', year: 'numeric' }
 const FMT_YEAR_MONTH_DAY_HH_MM: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true }
-const FMT_MONTH_YEAR_DAY_HH_MM: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true }
-const FMT_YEAR_MONTH_DAY_HH_MM_SS: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }
 const FMT_YEAR: Intl.DateTimeFormatOptions = { year: 'numeric' }
 const FMT_MONTH: Intl.DateTimeFormatOptions = { month: 'short' }
 

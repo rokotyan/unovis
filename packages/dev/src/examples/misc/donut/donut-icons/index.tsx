@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { VisSingleContainer, VisDonut, VisDonutSelectors, VisTooltip } from '@unovis/react'
-import { DONUT_HALF_ANGLE_RANGE_TOP, DonutArcDatum } from '@unovis/ts'
+import { DONUT_HALF_ANGLE_RANGE_TOP } from '@unovis/ts/components/donut/constants'
+import type { DonutArcDatum } from '@unovis/ts/components/donut/types'
 import { ExampleViewerDurationProps } from '@src/components/ExampleViewer/index'
 
 export const title = 'Donut: Icons'

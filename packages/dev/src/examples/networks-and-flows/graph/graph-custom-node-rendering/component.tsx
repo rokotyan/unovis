@@ -27,9 +27,8 @@ VisGraphProps<N, L> & {
 // eslint-disable-next-line @typescript-eslint/naming-convention
 function CustomGraphComponent<N extends CustomGraphNode, L extends CustomGraphLink> (
   props: CustomGraphProps<N, L>,
-  ref: React.Ref<VisGraphRef<N, L> | null>
+  ref: React.ForwardedRef<VisGraphRef<N, L>>
 ): ReactElement {
-  const graphRef = useRef<VisGraphRef<N, L>>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | undefined>(undefined)
 
   const graphD3SelectionRef = useRef<Selection<SVGGElement, unknown, null, undefined> | null>(null)
@@ -86,8 +85,6 @@ function CustomGraphComponent<N extends CustomGraphNode, L extends CustomGraphLi
     [setSelectedNodeId]
   )
 
-  React.useImperativeHandle(ref, () => graphRef.current)
-
   return (
     <VisSingleContainer
       className={cx(s.exaforceGraph, props.className)}
@@ -97,7 +94,7 @@ function CustomGraphComponent<N extends CustomGraphNode, L extends CustomGraphLi
       duration={1000}
     >
       <VisGraph<N, L>
-        ref={graphRef}
+        ref={ref}
         layoutType={'parallel'}
         layoutNodeGroup={useCallback((n: N) => n.type, [])}
         linkArrow={useCallback((l: L) => l.showArrow, [])}

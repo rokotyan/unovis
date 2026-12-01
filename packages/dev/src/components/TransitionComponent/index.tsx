@@ -5,7 +5,7 @@ import { usePlayback } from '@src/components/PlaybackControl'
 import s from './style.module.css'
 
 export type TransitionComponentProps<T> = {
-  component: React.FC<{ data: T }>;
+  component: React.FC<{ data: T; duration?: number }>;
   data: () => T;
   dataSeries: Record<string, (d: T) => T>;
 }

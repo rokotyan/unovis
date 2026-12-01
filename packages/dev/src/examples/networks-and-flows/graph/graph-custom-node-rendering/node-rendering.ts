@@ -1,4 +1,4 @@
-import { select, Selection } from 'd3-selection'
+import type { Selection } from 'd3-selection'
 import { getNumber, getColor, getString, GraphConfigInterface, GraphNode, StringAccessor, trimString } from '@unovis/ts'
 
 import identityIcon from './icons/identity-user.svg?raw'

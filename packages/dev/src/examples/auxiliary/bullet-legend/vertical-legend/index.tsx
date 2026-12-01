@@ -2,6 +2,7 @@ import React from 'react'
 import { VisBulletLegend, VisXYContainer, VisAxis, VisStackedBar } from '@unovis/react'
 import { BulletLegendOrientation } from '@unovis/ts'
 import { randomNumberGenerator } from '@src/utils/data'
+import type { ExampleViewerDurationProps } from '@src/components/ExampleViewer'
 
 import s from './styles.module.css'
 

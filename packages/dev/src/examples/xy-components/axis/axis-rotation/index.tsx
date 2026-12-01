@@ -31,14 +31,14 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         <VisAxis type='x'
           label="X label"
           numTicks={15}
-          tickFormat={(x: number) => `${Intl.DateTimeFormat().format(x)}`}
+          tickFormat={x => `${Intl.DateTimeFormat().format(x)}`}
           tickTextAngle={60}
           tickTextAlign={'left'}
           duration={props.duration}
         />
         <VisAxis type='y'
           label="Y label"
-          tickFormat={(y: number) => `${y * 10000}`}
+          tickFormat={y => `${Number(y) * 10000}`}
           tickTextAngle={10}
           position={'right'}
           duration={props.duration}
@@ -51,7 +51,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         <VisLine x={d => d.x} y={accessors} duration={props.duration}/>
         <VisAxis type='x'
           numTicks={15}
-          tickFormat={(x: number) => `${x}`}
+          tickFormat={x => `${x}`}
           tickTextAngle={30}
           tickTextFitMode='trim'
           tickTextAlign={'right'}
@@ -60,7 +60,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         />
         <VisAxis type='y'
           label="Y label"
-          tickFormat={(y: number) => `${y}`}
+          tickFormat={y => `${y}`}
           tickTextAngle={40}
           position={'right'}
           duration={props.duration}
@@ -81,7 +81,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         <VisAxis
           type='y'
           label="Y label"
-          tickFormat={(y: number) => `${y * 100000000}`}
+          tickFormat={y => `${Number(y) * 100000000}`}
           tickTextAngle={-60}
           duration={props.duration}
         />

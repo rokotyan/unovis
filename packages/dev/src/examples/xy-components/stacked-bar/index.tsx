@@ -13,7 +13,7 @@ export const transitionComponent: TransitionComponentProps<XYDataRecord[]> = {
   },
   component: (props) => (
     <VisXYContainer data={props.data}>
-      <VisStackedBar x={d => d.x} y={[d => d.y, d => d.y1, d => d.y2]}/>
+      <VisStackedBar<XYDataRecord> x={d => d.x} y={[d => d.y, d => d.y1, d => d.y2]}/>
     </VisXYContainer>
   ),
 }

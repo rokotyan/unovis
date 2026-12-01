@@ -32,7 +32,7 @@ const seriesAccessors: NumericAccessor<XYDataRecord>[] = [
 ]
 
 // For multi-series components the `pattern` accessor receives the series index as its second argument.
-const seriesPattern: GenericAccessor<FillPatternType, XYDataRecord[]> = (_d, i) => fillPatterns[i]
+const seriesPattern = (_d: unknown, i: number): FillPatternType => fillPatterns[i]
 const seriesLinePattern: GenericAccessor<LinePatternType, XYDataRecord[]> = (_d, i) => linePatterns[i]
 
 const chartStyle: React.CSSProperties = {
@@ -62,7 +62,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
       <div style={chartStyle}>
         <p style={labelStyle}>Stacked Bar — fill pattern per series</p>
         <VisXYContainer<XYDataRecord> data={data} height={260}>
-          <VisStackedBar x={x} y={seriesAccessors} pattern={seriesPattern} duration={props.duration}/>
+          <VisStackedBar<XYDataRecord> x={x} y={seriesAccessors} pattern={seriesPattern} duration={props.duration}/>
           <VisAxis type='x' numTicks={5} duration={props.duration}/>
           <VisAxis type='y' duration={props.duration}/>
         </VisXYContainer>

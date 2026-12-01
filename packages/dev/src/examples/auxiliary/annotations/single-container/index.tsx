@@ -1,6 +1,8 @@
 import React, { useCallback, useMemo, useEffect } from 'react'
 import { VisAnnotations, VisSingleContainer, VisNestedDonut } from '@unovis/react'
 import { Annotations, StringAccessor } from '@unovis/ts'
+import type { AnnotationItem } from '@unovis/ts/components/annotations/types'
+import type { ExampleViewerDurationProps } from '@src/components/ExampleViewer'
 
 export const title = 'Single Container'
 export const subTitle = 'Donut with annotation button'
@@ -20,7 +22,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
   type Datum = typeof data[0]
   const height = 250
   const [annotations, setAnnotations] = React.useState<AnnotationItem[]>([])
-  const [layers, setLayers] = React.useState<StringAccessor<Datum>[]>()
+  const [layers, setLayers] = React.useState<StringAccessor<Datum>[]>([])
   const [expanded, setExpandedState] = React.useState(false)
 
   useEffect(() => {

@@ -46,12 +46,6 @@ export const data: { points: DataRecord[] } = {
 }
 
 export const component = (): React.ReactNode => {
-  const colorMap = {
-    healthy: { color: '#4CAF50', className: 'healthy' },
-    warning: { color: '#FF9800', className: 'warning' },
-    critical: { color: '#F44336', className: 'critical' },
-  }
-
   return (
     <VisSingleContainer data={data} height={'90vh'}>
       <VisTopoJSONMap<any, DataRecord, any>

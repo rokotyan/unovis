@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react'
 import { VisSingleContainer, VisChordDiagram } from '@unovis/react'
+import type { ChordNodeDatum } from '@unovis/ts/components/chord-diagram/types'
 import { ExampleViewerDurationProps } from '@src/components/ExampleViewer/index'
 import { data, NodeDatum } from './data'
 
@@ -13,7 +14,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
       <VisChordDiagram
         linkValue={1}
         nodeLevels={['group']}
-        nodeLabel={useCallback((n: NodeDatum) => n.id, [])}
+        nodeLabel={useCallback((n: ChordNodeDatum<NodeDatum>) => 'id' in n ? n.id : undefined, [])}
         nodeLabelAlignment='perpendicular'
         duration={props.duration}
       />

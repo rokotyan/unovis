@@ -32,7 +32,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
   const data = useMemo(() => generateData(), [])
 
   const [renderedPoints, setRenderedPoints] = useState(NUM_POINTS)
-  const countTimeoutRef = useRef<number>()
+  const countTimeoutRef = useRef<number | undefined>(undefined)
 
   // Culled points leave through an exit transition, so the DOM only holds the final count once it
   // has finished — counting on `onRenderComplete` alone reports the pre-removal number

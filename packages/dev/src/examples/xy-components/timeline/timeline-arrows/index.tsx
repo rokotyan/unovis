@@ -78,7 +78,7 @@ export const component = (props: ExampleViewerDurationProps): JSX.Element => {
       <VisAxis
         type='x'
         numTicks={3}
-        tickFormat={(x: number) => new Date(x).toDateString()}
+        tickFormat={x => new Date(x).toDateString()}
         duration={props.duration}
       />
     </VisXYContainer>

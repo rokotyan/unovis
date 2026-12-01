@@ -3,6 +3,7 @@ import { useComponentState } from '@src/components/ExampleControls/useComponentS
 import React, { useCallback } from 'react'
 import { VisSingleContainer, VisGraph } from '@unovis/react'
 import { GraphLayoutType, GraphLinkArrowStyle, GraphLinkStyle } from '@unovis/ts'
+import type { GraphInputLink } from '@unovis/ts/types/graph'
 import { ExampleViewerDurationProps } from '@src/components/ExampleViewer/index'
 
 import { generateNodeLinkData } from '@src/utils/data'
@@ -18,7 +19,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
   // Types
   type LinkStyle = { type: string; direction?: GraphLinkArrowStyle; style: GraphLinkStyle; label: string }
   type NodeDatum = { id: string; group: string; subgroup: string }
-  type LinkDatum = { source: string; target: string } & LinkStyle
+  type LinkDatum = GraphInputLink & Partial<LinkStyle>
 
   // Data
   const types: LinkStyle[] = ['Basic', 'Dashed', 'Directional', 'Bidirectional'].map((t, i) => ({
@@ -43,12 +44,12 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
   }
   const data = {
     nodes: d.nodes,
-    links: [{ source: '1', target: '2' }].concat(d.links.map((l, i) => ({ ...l, ...types[i % types.length] }))),
+    links: [{ source: '1', target: '2' }, ...d.links.map((l, i) => ({ ...l, ...types[i % types.length] }))],
   }
 
   // State and accessors
   const [showLegend, toggleLegend] = useComponentState('example', 'showLegend', true)
-  const linkLabel = useCallback((l: LinkDatum) => ({ text: l.label }), [])
+  const linkLabel = useCallback((l: LinkDatum) => ({ text: l.label ?? '' }), [])
   const linkArrow = useCallback((l: LinkDatum) => l.direction, [])
   const linkStyle = useCallback((l: LinkDatum) => l.style, [])
 

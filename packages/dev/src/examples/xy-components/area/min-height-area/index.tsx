@@ -46,8 +46,8 @@ export const component = (props: ExampleViewerDurationProps): React.ReactElement
           minHeight={5} // Set minimum height
           stackMinHeight={useStackMinHeight}
         />
-        <VisAxis type='x' numTicks={3} tickFormat={(x: number) => `${x}ms`} duration={props.duration}/>
-        <VisAxis type='y' tickFormat={(y: number) => `${y}bps`} duration={props.duration}/>
+        <VisAxis type='x' numTicks={3} tickFormat={x => `${x}ms`} duration={props.duration}/>
+        <VisAxis type='y' tickFormat={y => `${y}bps`} duration={props.duration}/>
       </VisXYContainer>
     </div>
   )

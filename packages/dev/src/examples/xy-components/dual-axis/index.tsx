@@ -1,4 +1,4 @@
-import React, { useRef } from 'react'
+import React from 'react'
 import { VisXYContainer, VisArea, VisLine, VisAxis } from '@unovis/react'
 
 import { XYDataRecord, generateXYDataRecords } from '@src/utils/data'
@@ -17,9 +17,9 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
       style={style}
     >
       <VisArea<XYDataRecord> x={d => d.x} y={(d: XYDataRecord, i: number) => i * (d.y || 0)} opacity={0.9} color='#FF6B7E' duration={props.duration}/>
-      <VisAxis type='x' numTicks={3} tickFormat={(x: number) => `${x}ms`} label='Time' duration={props.duration}/>
+      <VisAxis type='x' numTicks={3} tickFormat={x => `${x}ms`} label='Time' duration={props.duration}/>
       <VisAxis type='y'
-        tickFormat={(y: number) => `${y}bps`}
+        tickFormat={y => `${y}bps`}
         tickTextWidth={60}
         tickTextColor='#FF6B7E'
         labelColor='#FF6B7E'
@@ -38,7 +38,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
       <VisAxis
         type='y'
         position={'right'}
-        tickFormat={(y: number) => `${y}db`}
+        tickFormat={y => `${y}db`}
         gridLine={false}
         tickTextColor='#4D8CFD'
         labelColor='#4D8CFD'

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import { VisXYContainer, VisTimeline, VisAxis, VisTooltip, VisCrosshair } from '@unovis/react'
+import { VisXYContainer, VisTimeline, VisAxis, VisTooltip } from '@unovis/react'
 import { Arrangement } from '@unovis/ts'
 
 import { ExampleViewerDurationProps } from '@src/components/ExampleViewer/index'
@@ -42,7 +42,7 @@ export const component = (props: ExampleViewerDurationProps): JSX.Element => {
         duration={props.duration}
         lineCap={true}
       />
-      <VisAxis type='x' numTicks={3} tickFormat={(x: number) => (new Date(x).getTime()).toString()} duration={props.duration}/>
+      <VisAxis type='x' numTicks={3} tickFormat={x => (new Date(x).getTime()).toString()} duration={props.duration}/>
       <VisTooltip/>
     </VisXYContainer>
   </>

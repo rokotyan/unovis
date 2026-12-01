@@ -22,8 +22,8 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
       xScale={Scale.scaleTime()}
     >
       <VisGroupedBar x={d => d.x + 15} y={accessors} groupWidth={40} duration={props.duration}/>
-      <VisAxis type='x' numTicks={15} tickFormat={(x: number) => `${x}`} duration={props.duration}/>
-      <VisAxis type='y' tickFormat={(y: number) => `${y}`} duration={props.duration}/>
+      <VisAxis type='x' numTicks={15} tickFormat={x => `${x}`} duration={props.duration}/>
+      <VisAxis type='y' tickFormat={y => `${y}`} duration={props.duration}/>
       <VisCrosshair template={(d: XYDataRecord | undefined) => d ? `${d.x}` : ''}/>
       <VisTooltip ref={tooltipRef}/>
     </VisXYContainer>

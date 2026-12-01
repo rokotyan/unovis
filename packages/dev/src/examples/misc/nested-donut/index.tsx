@@ -1,9 +1,9 @@
 import React from 'react'
 import { VisSingleContainer, VisNestedDonut } from '@unovis/react'
-import { GeneratedComponent } from '@src/examples'
+import type { TransitionComponentProps } from '@src/components/TransitionComponent'
 import { NestedDatum, generateNestedData } from '@src/utils/data'
 
-export const transitionComponent: GeneratedComponent<NestedDatum[]> = {
+export const transitionComponent: TransitionComponentProps<NestedDatum[]> = {
   data: () => generateNestedData(100, 3),
   dataSeries: {
     noData: () => [],
@@ -17,7 +17,7 @@ export const transitionComponent: GeneratedComponent<NestedDatum[]> = {
         layers={[
           (d: NestedDatum) => d.group,
           (d: NestedDatum) => d.subgroup,
-          (d: NestedDatum) => d.value,
+          (d: NestedDatum) => d.value?.toString(),
         ]}
         duration={props.duration}/>
     </VisSingleContainer>

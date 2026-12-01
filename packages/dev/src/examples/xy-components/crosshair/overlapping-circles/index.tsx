@@ -14,7 +14,6 @@ const tinyNearZero: Datum[] = Array.from({ length: 11 }, (_, x) => ({ x, a: 0.01
 
 const x = (d: Datum): number => d.x
 const yStacked = [(d: Datum): number => d.a, (d: Datum): number => d.b, (d: Datum): number => d.c]
-const color = (d: Datum, i: number): string => colors[i]
 
 export const component = (props: ExampleViewerDurationProps): React.ReactElement => (
   <div>
@@ -25,18 +24,18 @@ export const component = (props: ExampleViewerDurationProps): React.ReactElement
 
     <h4>A thin segment (3) stacked on a thick one (1,600): the circle should be blue, not orange</h4>
     <VisXYContainer<Datum> data={thickAndThin} height={250} yDomain={[0, 2000]}>
-      <VisArea x={x} y={yStacked.slice(0, 2)} color={color} duration={props.duration}/>
+      <VisArea x={x} y={yStacked.slice(0, 2)} color={colors} duration={props.duration}/>
       <VisAxis type='x' duration={props.duration}/>
       <VisAxis type='y' duration={props.duration}/>
-      <VisCrosshair x={x} yStacked={yStacked.slice(0, 2)} circleRadius={8} color={color} forceShowAt={5}/>
+      <VisCrosshair x={x} yStacked={yStacked.slice(0, 2)} circleRadius={8} color={colors} forceShowAt={5}/>
     </VisXYContainer>
 
     <h4>Three tiny segments near zero: the circle of the largest one (orange) should be on top</h4>
     <VisXYContainer<Datum> data={tinyNearZero} height={250} yDomain={[0, 1]}>
-      <VisArea x={x} y={yStacked} color={color} duration={props.duration}/>
+      <VisArea x={x} y={yStacked} color={colors} duration={props.duration}/>
       <VisAxis type='x' duration={props.duration}/>
       <VisAxis type='y' duration={props.duration}/>
-      <VisCrosshair x={x} yStacked={yStacked} circleRadius={8} color={color} forceShowAt={5}/>
+      <VisCrosshair x={x} yStacked={yStacked} circleRadius={8} color={colors} forceShowAt={5}/>
     </VisXYContainer>
   </div>
 )

@@ -30,8 +30,8 @@ module.exports = {
               getCustomTransformers: () => ({
                 before: [isDevelopment && ReactRefreshTypeScript()].filter(Boolean),
               }),
-              // TODO: Enable for the prod build after fixing TS errors
-              transpileOnly: true, // isDevelopment,
+              // Type checking runs separately via pnpm check.
+              transpileOnly: true,
             },
           },
         ],

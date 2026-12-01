@@ -27,7 +27,7 @@ const data: NullableBoxplotRecord[] = [
 
 export const component = (props: ExampleViewerDurationProps): React.ReactNode => (
   <VisXYContainer<NullableBoxplotRecord> data={data} margin={{ top: 5, left: 5 }} height={400}>
-    <VisBoxplot
+    <VisBoxplot<NullableBoxplotRecord>
       x={d => d.x}
       median={d => d.m}
       quartiles={d => d.q}

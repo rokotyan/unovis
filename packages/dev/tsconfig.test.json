@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "types": ["node", "webpack-env", "cypress"]
+  },
+  "include": [
+    "cypress",
+    "cypress.config.ts",
+    "playwright",
+    "playwright.config.ts",
+    "src/*.d.ts",
+    "../ts/*.d.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

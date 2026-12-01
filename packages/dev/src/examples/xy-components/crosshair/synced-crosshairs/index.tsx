@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useMemo } from 'react'
+import React, { useRef, useState, useMemo } from 'react'
 import { VisXYContainer, VisArea, VisAxis, VisTooltip, VisCrosshair, VisLine } from '@unovis/react'
 
 import { XYDataRecord, generateXYDataRecords } from '@src/utils/data'

@@ -1,9 +1,9 @@
 import React from 'react'
 import { randomNumberGenerator } from '@src/utils/data'
 import { VisSingleContainer, VisDonut } from '@unovis/react'
-import { GeneratedComponent } from '@src/examples'
+import type { TransitionComponentProps } from '@src/components/TransitionComponent'
 
-export const transitionComponent: GeneratedComponent<number[]> = {
+export const transitionComponent: TransitionComponentProps<number[]> = {
   data: (): number[] => Array(10).fill(0).map(() => randomNumberGenerator()),
   dataSeries: {
     noData: () => [],
@@ -11,7 +11,7 @@ export const transitionComponent: GeneratedComponent<number[]> = {
   },
   component: (props) => (
     <VisSingleContainer data={props.data}>
-      <VisDonut value={d => d} duration={props.duration}/>
+      <VisDonut<number> value={d => d} duration={props.duration}/>
     </VisSingleContainer>
   ),
 }

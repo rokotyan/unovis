@@ -1,14 +1,18 @@
 import React, { useState } from 'react'
 import { VisSingleContainer, VisTopoJSONMap } from '@unovis/react'
-import { TopoJSONMap, MapProjection } from '@unovis/ts'
+import { TopoJSONMap } from '@unovis/ts/components/topojson-map'
+import { MapProjection } from '@unovis/ts/components/topojson-map/types'
+import type { MapFeature } from '@unovis/ts/components/topojson-map/types'
 import { WorldMapTopoJSON, ChinaTopoJSON, FranceTopoJSON, GermanyTopoJSON, IndiaTopoJSON, UKTopoJSON, USATopoJSON } from '@unovis/ts/maps'
 
 export const title = 'Country maps'
 export const subTitle = 'Click on country to show its map'
 
+type Country = { id: string }
+
 export const component = (): React.ReactNode => {
-  const countries = ['CN', 'FR', 'DE', 'IN', 'GB', 'US'].map(id => ({ id }))
-  const [selectedCountry, setSelectedCountry] = useState()
+  const countries: Country[] = ['CN', 'FR', 'DE', 'IN', 'GB', 'US'].map(id => ({ id }))
+  const [selectedCountry, setSelectedCountry] = useState<string | null>(null)
 
   return (
     <div>
@@ -25,14 +29,14 @@ export const component = (): React.ReactNode => {
       </VisSingleContainer>}
       </div>
       <VisSingleContainer data={{ areas: countries }}>
-        <VisTopoJSONMap
+        <VisTopoJSONMap<Country, unknown, unknown>
           topojson={WorldMapTopoJSON}
           duration={0}
           areaColor={a => a.id === selectedCountry ? '#17a2b8' : '#b1d4e0'}
           areaCursor={'pointer'}
           events={{
             [TopoJSONMap.selectors.feature]: {
-              click: e => setSelectedCountry(e.data ? e.id : null),
+              click: (feature: MapFeature<Country | undefined>) => setSelectedCountry(feature.data?.id ?? null),
             },
           }}
         />

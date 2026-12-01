@@ -28,7 +28,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
     <div className={s.flex}>
       {Object.values(NestedDonutSegmentLabelAlignment).map(labelAlignment =>
         <VisSingleContainer key={labelAlignment} height={500} width={500} data={data}>
-          <VisNestedDonut
+          <VisNestedDonut<(typeof data)[number]>
             direction='outwards'
             hideOverflowingSegmentLabels={hideLabels}
             layers={[d => d.type, d => d.label]}

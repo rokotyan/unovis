@@ -14,7 +14,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
   const yScale = Scale.scaleLog().clamp(true)
 
   // Accessors
-  const date = useCallback((d: DataRecord) => d.weekStart, [])
+  const date = useCallback((d: DataRecord) => d.weekStart.getTime(), [])
   const price = useCallback((d: DataRecord) => d.price, [])
   const volume = useCallback((d: DataRecord) => d.volume / 1000000000, [])
 
@@ -100,8 +100,8 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
     <VisXYContainer data={data} xScale={xScale} yScale={yScale} yDomain={[0.05, 100000]} height={600}>
       <VisLine x={date} y={price} duration={props.duration}/>
       <VisStackedBar color='#aaa3' x={date} y={volume} duration={props.duration}/>
-      <VisAxis type='x' numTicks={5} tickFormat={(x: Date) => x.getFullYear?.()}/>
-      <VisAxis type='y' numTicks={5} tickFormat={(y: number) => `$${y}`}/>
+      <VisAxis type='x' numTicks={5} tickFormat={x => String(new Date(x).getFullYear())}/>
+      <VisAxis type='y' numTicks={5} tickFormat={y => `$${y}`}/>
       <VisAnnotations items={annotations} duration={props.duration}/>
     </VisXYContainer>
   )

@@ -153,8 +153,8 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
       <div>
         <VisXYContainer<PlotlineDataRecord> data={data}>
           <VisLine x={d => d.x} y={accessors} duration={props.duration}/>
-          <VisAxis type='x' numTicks={15} tickFormat={(x: number) => `${x}`} duration={props.duration}/>
-          <VisAxis type='y' tickFormat={(y: number) => `${y}`} duration={props.duration}/>
+          <VisAxis type='x' numTicks={15} tickFormat={x => `${x}`} duration={props.duration}/>
+          <VisAxis type='y' tickFormat={y => `${y}`} duration={props.duration}/>
           <VisPlotline {...config}/>
 
           <VisCrosshair template={(d: XYDataRecord | undefined) => d ? `${d.x}` : ''} />

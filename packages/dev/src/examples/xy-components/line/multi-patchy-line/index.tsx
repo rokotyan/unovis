@@ -74,7 +74,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
         <VisScatter size={2} x={x} y={y} color={color}/>
         <VisCrosshair template={tooltipTemplate} color={color}/>
         <VisTooltip/>
-        <VisAxis type='x' tickFormat={(d: number) => `0${(Math.floor(d / 6)) + 1}:${d % 6}0pm`}/>
+        <VisAxis type='x' tickFormat={d => `0${(Math.floor(Number(d) / 6)) + 1}:${Number(d) % 6}0pm`}/>
         <VisAxis type='y'/>
       </VisXYContainer>
     </div>

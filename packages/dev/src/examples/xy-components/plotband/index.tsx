@@ -4,7 +4,7 @@ import { useComponentState } from '@src/components/ExampleControls/useComponentS
 import { ExampleViewerDurationProps } from '@src/components/ExampleViewer/index'
 import { generateXYDataRecords, XYDataRecord, randomNumberGenerator } from '@src/utils/data'
 import { VisAxis, VisCrosshair, VisLine, VisPlotband, VisTooltip, VisXYContainer } from '@unovis/react'
-import { PlotbandLabelOrientation, PlotbandLabelPosition } from '@unovis/ts'
+import { AxisType, PlotbandLabelOrientation, PlotbandLabelPosition } from '@unovis/ts'
 import React, { useRef } from 'react'
 import s from './style.module.css'
 
@@ -28,7 +28,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
     (d: LineDataRecord) => d.y3,
     (d: LineDataRecord) => d.y4,
   ]
-  const axis = ['x', 'y']
+  const axis = [AxisType.X, AxisType.Y]
 
   const textOrientation: PlotbandLabelOrientation[] = [
     PlotbandLabelOrientation.Horizontal,
@@ -136,7 +136,10 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
             </label>
             <label>
               Position:
-              <select value={plotbandTextPosition} onChange={e => setPlotbandTextPosition(e.target.value)}>
+              <select value={plotbandTextPosition} onChange={e => {
+                const position = textPosition.find(value => value === e.target.value)
+                if (position) setPlotbandTextPosition(position)
+              }}>
                 {textPosition.map((position, index) => (
                   <option key={index} value={position}>{position}</option>
                 ))}
@@ -162,7 +165,10 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
             </label>
             <label>
               Orientation:
-              <select value={plotbandTextOrientation} onChange={e => setPlotbandTextOrientation(e.target.value)}>
+              <select value={plotbandTextOrientation} onChange={e => {
+                const orientation = textOrientation.find(value => value === e.target.value)
+                if (orientation) setPlotbandTextOrientation(orientation)
+              }}>
                 {textOrientation.map((position, index) => (
                   <option key={index} value={position}>{position}</option>
                 ))}
@@ -200,8 +206,8 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
             labelSize={plotbandLabelSize}
           />
           <VisLine x={d => d.x} y={accessors} duration={props.duration}/>
-          <VisAxis type='x' numTicks={15} tickFormat={(x: number) => `${x}`} duration={props.duration}/>
-          <VisAxis type='y' tickFormat={(y: number) => `${y}`} duration={props.duration}/>
+          <VisAxis type='x' numTicks={15} tickFormat={x => `${x}`} duration={props.duration}/>
+          <VisAxis type='y' tickFormat={y => `${y}`} duration={props.duration}/>
           <VisCrosshair template={(d: XYDataRecord | undefined) => d ? `${d.x}` : ''} />
           <VisTooltip ref={tooltipRef} />
         </VisXYContainer>

@@ -1,5 +1,6 @@
 import React from 'react'
 import { VisSingleContainer, VisChordDiagram } from '@unovis/react'
+import type { ChordNodeDatum } from '@unovis/ts/components/chord-diagram/types'
 import { ExampleViewerDurationProps } from '@src/components/ExampleViewer/index'
 
 export const title = 'Chord Diagram Zero Value Link'
@@ -24,7 +25,7 @@ export const component = (props: ExampleViewerDurationProps): React.ReactNode =>
       <VisSingleContainer data={data} height={600}>
         <VisChordDiagram
           nodeLabelAlignment='perpendicular'
-          nodeLabel={React.useCallback((d: { id: string }) => `Segment ${d.id}`, [])}
+          nodeLabel={React.useCallback((d: ChordNodeDatum<typeof data.nodes[number]>) => 'id' in d ? `Segment ${d.id}` : undefined, [])}
           padAngle={0.75}
           duration={props.duration}
         />

@@ -32,9 +32,9 @@ const generatePoints = (): PointDatum[][] =>
 // with Tukey whiskers (the most extreme points within 1.5 * IQR of the quartiles).
 const computeBox = (group: PointDatum[], x: number): BoxplotDataRecord => {
   const values = group.map(p => p.y).sort((a, b) => a - b)
-  const q1 = quantile(values, 0.25)
-  const median = quantile(values, 0.5)
-  const q3 = quantile(values, 0.75)
+  const q1 = quantile(values, 0.25) ?? values[0]
+  const median = quantile(values, 0.5) ?? q1
+  const q3 = quantile(values, 0.75) ?? median
   const iqr = q3 - q1
   const lowerFence = q1 - 1.5 * iqr
   const upperFence = q3 + 1.5 * iqr
