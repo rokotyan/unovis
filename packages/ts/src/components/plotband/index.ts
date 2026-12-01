@@ -65,7 +65,7 @@ export class Plotband<Datum> extends XYComponentCore<Datum, PlotbandConfigInterf
     if (!labelTextBlocks.length || !isNumber(config.from) || !isNumber(config.to)) return noBleed
 
     // There's nothing to fit in when the band is fully outside of the visible area
-    const bandRect = this._getVisibleBandRect()
+    const bandRect = this._getVisibleBandRect(config.from, config.to)
     if (!bandRect) return noBleed
 
     // Only the label position along the plotband's own axis follows the scale range: the other
@@ -89,8 +89,8 @@ export class Plotband<Datum> extends XYComponentCore<Datum, PlotbandConfigInterf
 
     // Hide the component when there's no band to draw, so that the previously rendered
     // band doesn't stay on the chart
-    const isBandDefined = isNumber(this.from) && isNumber(this.to)
-    if (!isBandDefined) {
+    const { from, to } = this
+    if (!isNumber(from) || !isNumber(to)) {
       if (wasVisible || !duration) {
         this.plotband.interrupt()
         this.labelGroup.interrupt()
@@ -106,7 +106,7 @@ export class Plotband<Datum> extends XYComponentCore<Datum, PlotbandConfigInterf
     if (!wasVisible || !duration) smartTransition(this.g, duration).style('opacity', 1)
     const geometryDuration = wasVisible ? duration : 0
 
-    const { x, y, width, height } = this._getBandRect()
+    const { x, y, width, height } = this._getBandRect(from, to)
 
     smartTransition(this.plotband, geometryDuration)
       .attr('x', x)
@@ -116,7 +116,7 @@ export class Plotband<Datum> extends XYComponentCore<Datum, PlotbandConfigInterf
 
     // The label is positioned relative to the visible part of the band, so that it stays in view
     // when the band extends beyond the domain
-    const labelBandRect = this._getVisibleBandRect()
+    const labelBandRect = this._getVisibleBandRect(from, to)
     const labelTextBlocks = this._getLabelTextBlocks()
     if (labelTextBlocks.length && labelBandRect) {
       const layout = this._getLabelLayout(labelBandRect)
@@ -125,7 +125,7 @@ export class Plotband<Datum> extends XYComponentCore<Datum, PlotbandConfigInterf
       // across the plotband's axis where the label doesn't follow the scale
       const fit = getRectFitTranslation(this._getLabelBBox(layout, labelTextBlocks), { x: 0, y: 0, width: this._width, height: this._height })
 
-      renderTextToSvgTextElement(this.label.node(), labelTextBlocks, { x: 0, y: 0, textAlign: layout.textAlign, verticalAlign: layout.verticalAlign, fastMode: false }, 'hanging')
+      renderTextToSvgTextElement(this.label.node()!, labelTextBlocks, { x: 0, y: 0, textAlign: layout.textAlign, verticalAlign: layout.verticalAlign, fastMode: false }, 'hanging')
 
       smartTransition(this.labelGroup, geometryDuration)
         .attr('transform', `translate(${layout.x + fit.dx},${layout.y + fit.dy}) rotate(${layout.rotation})`)
@@ -156,7 +156,7 @@ export class Plotband<Datum> extends XYComponentCore<Datum, PlotbandConfigInterf
 
     const defaults: Partial<UnovisText> = {
       fontSize: this._getLabelFontSize(),
-      fontFamily: getCachedFontFamily(this.label.node()),
+      fontFamily: getCachedFontFamily(this.label.node()!),
       color: config.labelColor,
     }
 
@@ -167,29 +167,29 @@ export class Plotband<Datum> extends XYComponentCore<Datum, PlotbandConfigInterf
     return blocks.filter(block => block.text)
   }
 
-  private _getBandRect (): Rect {
+  private _getBandRect (from: number, to: number): Rect {
     const { config } = this
 
     if (config.axis === AxisType.Y) {
-      const y1 = this.yScale(config.from)
-      const y2 = this.yScale(config.to)
+      const y1 = this.yScale(from)
+      const y2 = this.yScale(to)
       return { x: 0, y: Math.min(y1, y2), width: this._width, height: Math.abs(y1 - y2) }
     }
 
-    const x1 = this.xScale(config.from)
-    const x2 = this.xScale(config.to)
+    const x1 = this.xScale(from)
+    const x2 = this.xScale(to)
     return { x: Math.min(x1, x2), y: 0, width: Math.abs(x1 - x2), height: this._height }
   }
 
   /** Band rect with its edges clamped to the scale range, or `null` if the band is fully out of view */
-  private _getVisibleBandRect (): Rect | null {
+  private _getVisibleBandRect (from: number, to: number): Rect | null {
     const { config } = this
     const isYAxis = config.axis === AxisType.Y
     const scale = isYAxis ? this.yScale : this.xScale
     const rangeStart = Math.min(...scale.range())
     const rangeEnd = Math.max(...scale.range())
 
-    const rect = this._getBandRect()
+    const rect = this._getBandRect(from, to)
     const bandStart = isYAxis ? rect.y : rect.x
     const bandEnd = bandStart + (isYAxis ? rect.height : rect.width)
     if (!isFinite(bandStart) || !isFinite(bandEnd) || bandEnd < rangeStart || bandStart > rangeEnd) return null

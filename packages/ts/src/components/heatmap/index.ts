@@ -50,7 +50,7 @@ export class Heatmap<Datum> extends ComponentCore<Datum[], HeatmapConfigInterfac
 
   /** Gap between a label and the grid in pixels. */
   private _labelPadding = 6
-  private _labelCollisionAnimFrameId: ReturnType<typeof requestAnimationFrame>
+  private _labelCollisionAnimFrameId: ReturnType<typeof requestAnimationFrame> | undefined
 
   constructor (config?: HeatmapConfigInterface<Datum>) {
     super()
@@ -257,7 +257,7 @@ export class Heatmap<Datum> extends ComponentCore<Datum[], HeatmapConfigInterfac
 
     // Resolve each axis independently — row and column labels live in separate regions
     // and never overlap one another.
-    cancelAnimationFrame(this._labelCollisionAnimFrameId)
+    if (this._labelCollisionAnimFrameId !== undefined) cancelAnimationFrame(this._labelCollisionAnimFrameId)
     this._labelCollisionAnimFrameId = requestAnimationFrame(() => {
       hideOverlappingLabels(columnLabels, { tolerance: -2 })
       hideOverlappingLabels(rowLabels, { tolerance: -2 })

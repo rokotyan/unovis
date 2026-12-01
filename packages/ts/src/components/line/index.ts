@@ -7,7 +7,7 @@ import { XYComponentCore } from '@/core/xy-component'
 
 // Utils
 import { interpolatePath } from '@/utils/interpolate-path'
-import { getNumber, getSeriesKeys, getString, getValue, isArray, isNumber } from '@/utils/data'
+import { getNumber, getSeriesKeys, getString, getValue, isArray, isFiniteNumber, isNumber } from '@/utils/data'
 import { smartTransition, seriesJoinKey, setAttrIfChanged, UNOVIS_SERIES_KEY_ATTR } from '@/utils/d3'
 import { getColor } from '@/utils/color'
 import { getPattern, getLinePatternValue, UNOVIS_PATTERN_INDEX_ATTR } from '@/utils/pattern'
@@ -32,7 +32,7 @@ export class Line<Datum> extends XYComponentCore<Datum, LineConfigInterface<Datu
   static selectors = s
   protected _defaultConfig = LineDefaultConfig as LineResolvedConfig<Datum>
   public config: LineResolvedConfig<Datum> = this._defaultConfig
-  lineGen: LineGenInterface<{ x: number; y: number; defined: boolean }>
+  lineGen: LineGenInterface<LineDatum> = line<LineDatum>().x(d => d.x).y(d => d.y).defined(d => d.defined)
   curve: CurveFactoryLineOnly = Curve[CurveType.MonotoneX]
   events: XYComponentCore<Datum>['events'] = {
     [Line.selectors.line]: {
@@ -75,23 +75,22 @@ export class Line<Datum> extends XYComponentCore<Datum, LineConfigInterface<Datu
     const colorOptions = { colorFn: this._colorFunction }
 
     this.curve = Curve[config.curveType]
-    this.lineGen = line<{ x: number; y: number; defined: boolean }>()
+    this.lineGen = line<LineDatum>()
       .x(d => d.x)
       .y(d => d.y)
       .defined(d => d.defined)
       .curve(this.curve)
 
     const yAccessors = (isArray(config.y) ? config.y : [config.y]) as NumericAccessor<Datum>[]
-    const lineDataX = data.map((d, i) => this.xScale(getNumber(d, config.x, i)))
+    const lineDataX = data.map((d, i) => this.xScale(getNumber(d, config.x, i) ?? NaN))
     const lineData: LineData[] = yAccessors.map(a => {
       const ld: LineDatum[] = data.map((d, i) => {
         const rawValue = getNumber(d, a, i)
 
         // If `rawValue` is not numerical or if it's not finite (`NaN`, `undefined`, ...), we replace it with `config.fallbackValue`
-        const value = (isNumber(rawValue) || (rawValue === null)) && isFinite(rawValue) ? rawValue : config.fallbackValue
-        const defined = config.interpolateMissingData
-          ? (isNumber(rawValue) || (rawValue === null)) && isFinite(rawValue)
-          : isFinite(value)
+        const hasRawValue = rawValue === null || isFiniteNumber(rawValue)
+        const value = hasRawValue ? rawValue : config.fallbackValue
+        const defined = config.interpolateMissingData ? hasRawValue : value === null || isFiniteNumber(value)
 
         return {
           x: lineDataX[i],
@@ -103,9 +102,9 @@ export class Line<Datum> extends XYComponentCore<Datum, LineConfigInterface<Datu
       const defined = ld.reduce((def, d) => (d.defined || def), false)
 
       let validGap = false
-      const gaps = ld.reduce((acc, d, i) => {
+      const gaps = ld.reduce<LineDatum[]>((acc, d, i) => {
         // Gaps include fallback values if configured.
-        if (!d.defined && isFinite(config.fallbackValue)) {
+        if (!d.defined && (config.fallbackValue === null || isFiniteNumber(config.fallbackValue))) {
           acc.push({ ...d, defined: true })
         }
 

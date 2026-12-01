@@ -63,14 +63,14 @@ export class Plotline<Datum> extends XYComponentCore<Datum, PlotlineConfigInterf
 
     // The plotline is clipped out completely when its value is outside of the domain, so there's nothing to fit in
     const labelTextBlocks = this._getLabelTextBlocks()
-    if (!labelTextBlocks.length || !this._isValueWithinDomain()) return { top: 0, bottom: 0, left: 0, right: 0 }
+    if (!labelTextBlocks.length || !isNumber(config.value) || !this._isValueWithinDomain(config.value)) return { top: 0, bottom: 0, left: 0, right: 0 }
 
     // Only the label position along the plotline's own axis follows the scale range: the other
     // coordinate is derived from the component size, so bleeding in that direction would
     // shrink the chart without moving the label
     const isYAxis = config.axis === AxisType.Y
     const scale = isYAxis ? this.yScale : this.xScale
-    return labelBboxToBleed(this._getLabelBBox(this._getLabelLayout(), labelTextBlocks), scale.range(), isYAxis)
+    return labelBboxToBleed(this._getLabelBBox(this._getLabelLayout(config.value), labelTextBlocks), scale.range(), isYAxis)
   }
 
   _render (customDuration?: number): void {
@@ -82,8 +82,8 @@ export class Plotline<Datum> extends XYComponentCore<Datum, PlotlineConfigInterf
 
     // Hide the component when there's no value to draw the plotline at, instead of letting the
     // scale coerce `null` into a number
-    const isValueDefined = isNumber(this.value)
-    if (!isValueDefined) {
+    const value = this.value
+    if (!isNumber(value)) {
       if (wasVisible || !duration) {
         this.plotline.interrupt()
         this.labelGroup.interrupt()
@@ -109,7 +109,7 @@ export class Plotline<Datum> extends XYComponentCore<Datum, PlotlineConfigInterf
       .style('stroke-dasharray', strokeDashArray)
       .style('stroke', config.color)
 
-    const { x1, y1, x2, y2 } = this._getLineCoordinates()
+    const { x1, y1, x2, y2 } = this._getLineCoordinates(value)
     smartTransition(this.plotline, geometryDuration)
       .attr('x1', x1)
       .attr('x2', x2)
@@ -119,14 +119,14 @@ export class Plotline<Datum> extends XYComponentCore<Datum, PlotlineConfigInterf
     // The label is not rendered when the value is outside of the domain, so that it doesn't
     // float in the chart while the plotline itself is clipped out
     const labelTextBlocks = this._getLabelTextBlocks()
-    if (labelTextBlocks.length && this._isValueWithinDomain()) {
-      const layout = this._getLabelLayout()
+    if (labelTextBlocks.length && this._isValueWithinDomain(value)) {
+      const layout = this._getLabelLayout(value)
 
       // Keep the label within the chart bounds: the bleed can hit its cap, and it can't help
       // across the plotline's axis where the label doesn't follow the scale
       const fit = getRectFitTranslation(this._getLabelBBox(layout, labelTextBlocks), { x: 0, y: 0, width: this._width, height: this._height })
 
-      renderTextToSvgTextElement(this.label.node(), labelTextBlocks, { x: 0, y: 0, textAlign: layout.textAlign, verticalAlign: layout.verticalAlign, fastMode: false }, 'hanging')
+      renderTextToSvgTextElement(this.label.node()!, labelTextBlocks, { x: 0, y: 0, textAlign: layout.textAlign, verticalAlign: layout.verticalAlign, fastMode: false }, 'hanging')
 
       smartTransition(this.labelGroup, geometryDuration)
         .attr('transform', `translate(${layout.x + fit.dx},${layout.y + fit.dy}) rotate(${layout.rotation})`)
@@ -135,22 +135,22 @@ export class Plotline<Datum> extends XYComponentCore<Datum, PlotlineConfigInterf
     }
   }
 
-  private _isValueWithinDomain (): boolean {
+  private _isValueWithinDomain (value: number): boolean {
     const { config } = this
     const scale = config.axis === AxisType.Y ? this.yScale : this.xScale
     const domain = scale.domain() as [number, number]
-    return isNumber(config.value) && isNumberWithinRange(config.value, domain)
+    return isNumberWithinRange(value, domain)
   }
 
-  private _getLineCoordinates (): { x1: number; y1: number; x2: number; y2: number } {
+  private _getLineCoordinates (value: number): { x1: number; y1: number; x2: number; y2: number } {
     const { config } = this
 
     if (config.axis === AxisType.Y) {
-      const y = this.yScale(config.value)
+      const y = this.yScale(value)
       return { x1: 0, y1: y, x2: this._width, y2: y }
     }
 
-    const x = this.xScale(config.value)
+    const x = this.xScale(value)
     return { x1: x, y1: 0, x2: x, y2: this._height }
   }
 
@@ -169,7 +169,7 @@ export class Plotline<Datum> extends XYComponentCore<Datum, PlotlineConfigInterf
 
     const defaults: Partial<UnovisText> = {
       fontSize: this._getLabelFontSize(),
-      fontFamily: getCachedFontFamily(this.label.node()),
+      fontFamily: getCachedFontFamily(this.label.node()!),
       color: config.labelColor,
     }
 
@@ -187,14 +187,14 @@ export class Plotline<Datum> extends XYComponentCore<Datum, PlotlineConfigInterf
     return { ...bbox, x: layout.x + bbox.x, y: layout.y + bbox.y }
   }
 
-  private _getLabelLayout (): PlotlineLabelLayout {
+  private _getLabelLayout (value: number): PlotlineLabelLayout {
     const { config } = this
     const isYAxis = config.axis === AxisType.Y
 
     return this.computeLabel(
       config.axis,
-      isYAxis ? this._width : this.xScale(config.value),
-      isYAxis ? this.yScale(config.value) : this._height,
+      isYAxis ? this._width : this.xScale(value),
+      isYAxis ? this.yScale(value) : this._height,
       config.labelPosition,
       config.labelOffsetX,
       config.labelOffsetY,

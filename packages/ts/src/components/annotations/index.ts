@@ -62,7 +62,8 @@ export class Annotations extends ComponentCore<unknown[], AnnotationsConfigInter
           const options = { ...annotation, x, y, width, height }
 
           const contentGroupElement = select(elements[i]).select<SVGGElement>(`.${s.annotationContent}`)
-          renderTextIntoFrame(contentGroupElement.node(), content, options)
+          const contentNode = contentGroupElement.node()
+          if (contentNode) renderTextIntoFrame(contentNode, content, options)
 
           // Render debug bounding boxes showing the frame (x, y, width, height)
           contentGroupElement.selectAll(`.${s.debugBoundingBox}`).remove()
@@ -120,7 +121,9 @@ export class Annotations extends ComponentCore<unknown[], AnnotationsConfigInter
     const subjectRadius: number | null = subject?.radius ?? 0
     const padding = subject?.padding ?? 5
 
-    const contentBbox = contentGroup.node().getBBox()
+    const contentNode = contentGroup.node()
+    if (!contentNode) return
+    const contentBbox = contentNode.getBBox()
     const dy = Math.abs(subjectY - (contentBbox.y + contentBbox.height / 2))
     const dx = Math.abs(subjectX - (contentBbox.x + contentBbox.width / 2))
     const annotationPadding = 5

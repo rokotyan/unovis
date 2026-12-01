@@ -1,6 +1,6 @@
 import { select } from 'd3-selection'
 import { Transition } from 'd3-transition'
-import { area, Area as AreaInterface, line, Line as LineInterface } from 'd3-shape'
+import { area, Area as AreaInterface, line } from 'd3-shape'
 
 // Core
 import { XYComponentCore } from '@/core/xy-component'
@@ -48,8 +48,7 @@ export class Area<Datum> extends XYComponentCore<Datum, AreaConfigInterface<Datu
   protected _defaultConfig = AreaDefaultConfig as AreaResolvedConfig<Datum>
   public config: AreaResolvedConfig<Datum> = this._defaultConfig
   public stacked = true
-  private _areaGen: AreaInterface<AreaDatum>
-  private _lineGen: LineInterface<AreaDatum>
+  private _areaGen: AreaInterface<AreaDatum> = area<AreaDatum>()
   private _prevNegative: boolean[] | undefined // To help guessing the stack direction when an accessor was set to null or 0
 
   events: XYComponentCore<Datum>['events'] = {
@@ -108,7 +107,7 @@ export class Area<Datum> extends XYComponentCore<Datum, AreaConfigInterface<Datu
       .curve(curveGen)
 
     const yAccessors = (isArray(config.y) ? config.y : [config.y]) as NumericAccessor<Datum>[]
-    const areaDataX = data.map((d, i) => this.xScale(getNumber(d, config.x, i)))
+    const areaDataX = data.map((d, i) => this.xScale(getNumber(d, config.x, i) ?? NaN))
 
     const stacked = getStackedData(data, config.baseline, yAccessors, this._prevNegative)
     this._prevNegative = stacked.map(s => !!s.isMostlyNegative)
@@ -164,7 +163,7 @@ export class Area<Datum> extends XYComponentCore<Datum, AreaConfigInterface<Datu
       .data(stackedDataReversed, seriesJoinKey(getSeriesKey))
 
     const gradientSpace = { x: 0, y: 0, width: this._width, height: this._height }
-    const getAreaFill = (i: number): string => getGradientFillValue(
+    const getAreaFill = (i: number): string | null => getGradientFillValue(
       getGradient(data, config.gradient, areaMaxIdx - i),
       getColor(data, config.color, areaMaxIdx - i, config.colorKeys?.[areaMaxIdx - i], colorOptions),
       this.element,
@@ -221,7 +220,7 @@ export class Area<Datum> extends XYComponentCore<Datum, AreaConfigInterface<Datu
       .selectAll<SVGPathElement, AreaDatum[]>(`.${s.areaLinePath}`)
       .data(stackedDataReversed, seriesJoinKey(getSeriesKey))
 
-    const getLineColor = (i: number): string => getColor(data, colorAccessor, areaMaxIdx - i, config.colorKeys?.[areaMaxIdx - i], colorOptions)
+    const getLineColor = (i: number): string | null => getColor(data, colorAccessor, areaMaxIdx - i, config.colorKeys?.[areaMaxIdx - i], colorOptions)
     const getLinePattern = (i: number, el?: SVGPathElement | null): { marker: string | null; dashArray: string | null } | null =>
       getLinePatternValue(getPattern(data, config.linePattern, areaMaxIdx - i), getLineColor(i), el)
     // Explicit `lineDashArray` takes precedence over the resolved pattern's dash array
@@ -244,7 +243,7 @@ export class Area<Datum> extends XYComponentCore<Datum, AreaConfigInterface<Datu
       .call(setAttrIfChanged, UNOVIS_PATTERN_INDEX_ATTR, (d, i) => areaMaxIdx - i)
       .each((d, i, els) => {
         const next = areas[i + 1] ?? null
-        if (els[i].nextSibling !== next) this.g.node().insertBefore(els[i], next)
+        if (els[i].nextSibling !== next) els[i].parentNode?.insertBefore(els[i], next)
       })
     const linesMerged = smartTransition(linesJoined, duration)
       .style('opacity', 1)
@@ -256,7 +255,7 @@ export class Area<Datum> extends XYComponentCore<Datum, AreaConfigInterface<Datu
       .style('stroke-dasharray', (d, i) => getLineDashArray(i))
 
     const curveGen = Curve[config.curveType as CurveType]
-    this._lineGen = line<AreaDatum>()
+    const lineGen = line<AreaDatum>()
       .x(d => d.x)
       .y(d => d.y1)
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -267,11 +266,11 @@ export class Area<Datum> extends XYComponentCore<Datum, AreaConfigInterface<Datu
       const lineTransition = linesMerged as Transition<SVGPathElement, AreaDatum[], SVGGElement, AreaDatum[]>
       lineTransition.attrTween('d', (d, i, el) => {
         const previous = select(el[i]).attr('d') || this._emptyLinePath()
-        const next = this._lineGen(d) || this._emptyLinePath()
+        const next = lineGen(d) || this._emptyLinePath()
         return interpolatePath(previous, next)
       })
     } else {
-      linesMerged.attr('d', d => this._lineGen(d) || this._emptyLinePath())
+      linesMerged.attr('d', d => lineGen(d) || this._emptyLinePath())
     }
 
     smartTransition(lines.exit(), duration)
@@ -279,7 +278,7 @@ export class Area<Datum> extends XYComponentCore<Datum, AreaConfigInterface<Datu
       .remove()
   }
 
-  getYDataExtent (scaleByVisibleData: boolean): number[] {
+  getYDataExtent (scaleByVisibleData: boolean): (number | undefined)[] {
     const { config, datamodel } = this
     const yAccessors = (isArray(config.y) ? config.y : [config.y]) as NumericAccessor<Datum>[]
 
@@ -298,7 +297,7 @@ export class Area<Datum> extends XYComponentCore<Datum, AreaConfigInterface<Datu
     return this._areaGen([
       { y0, y1, x: xRange[0] },
       { y0, y1, x: xRange[1] },
-    ])
+    ]) ?? this._emptyLinePath()
   }
 
   _emptyLinePath (): string {
