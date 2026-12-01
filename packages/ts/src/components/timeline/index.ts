@@ -8,6 +8,8 @@ import { XYComponentCore } from '@/core/xy-component'
 
 // Utils
 import {
+  isFiniteNumber,
+  isNotNil,
   isNumber,
   arrayOfIndices,
   getMin,
@@ -155,25 +157,26 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
     // measurement below builds and measures live DOM elements, and the container may
     // evaluate `bleed` several times per render cycle
     const bleedCacheKey = [data, config, this._width, this._height]
-    if (this._bleedCached && areArraysShallowEqual(bleedCacheKey, this._bleedCacheKey)) return this._bleedCached
+    if (this._bleedCached && this._bleedCacheKey && areArraysShallowEqual(bleedCacheKey, this._bleedCacheKey)) return this._bleedCached
 
     const rowLabels = this._getRowLabels(data)
     const rowHeight = config.rowHeight || (this._height / (rowLabels.length || 1))
     const hasRowIcons = rowLabels.some(l => l.iconHref)
-    const maxRowIconSize = max(rowLabels.map(l => l.iconSize || 0))
+    const maxRowIconSize = max(rowLabels, l => l.iconSize) ?? 0
 
     // We calculate the longest label width to set the bleed values accordingly
     if (config.showRowLabels ?? config.showLabels) {
       const [marginLeft, marginRight] = this._getRowLabelMargin()
-      if (config.rowLabelWidth ?? config.labelWidth) {
-        this._labelWidth = (config.rowLabelWidth ?? config.labelWidth) + marginLeft + marginRight
+      const rowLabelWidth = config.rowLabelWidth ?? config.labelWidth
+      if (rowLabelWidth) {
+        this._labelWidth = rowLabelWidth + marginLeft + marginRight
       } else {
         const labels = rowLabels.map(l => this._labelsGroup.append('text')
           .attr('class', s.label)
           .text(l.formattedLabel || '')
           .call(trimSVGText, config.rowMaxLabelWidth ?? config.maxLabelWidth, config.rowLabelTrimMode as TrimMode))
 
-        const labelWidth = max(labels.map(l => l.node().getBBox().width)) || 0
+        const labelWidth = max(labels, l => l.node()?.getBBox().width) || 0
         labels.forEach(l => l.remove())
 
         this._labelWidth = labelWidth ? labelWidth + marginLeft + marginRight : 0
@@ -182,24 +185,25 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
 
     // There can be multiple start / end items with the same timestamp, so we need to find the shortest one
     const minTimestamp = min(data, (d, i) => getNumber(d, config.x, i))
-    const dataMin = data.filter((d, i) => getNumber(d, config.x, i) === minTimestamp)
+    const dataMin = minTimestamp === undefined ? [] : data.filter((d, i) => getNumber(d, config.x, i) === minTimestamp)
     const dataMinShortestItemIdx = minIndex(dataMin, (d, i) => this._getLineDuration(d, i))
     const firstItemIdx = data.findIndex(d => d === dataMin[dataMinShortestItemIdx])
     const firstItem = data[firstItemIdx]
 
-    const maxTimestamp = max(data, (d, i) => getNumber(d, config.x, i) + this._getLineDuration(d, i))
-    const dataMax = data.filter((d, i) => getNumber(d, config.x, i) + this._getLineDuration(d, i) === maxTimestamp)
+    const getEndTimestamp = (d: Datum, i: number): number => (getNumber(d, config.x, i) ?? NaN) + this._getLineDuration(d, i)
+    const maxTimestamp = max(data, getEndTimestamp)
+    const dataMax = maxTimestamp === undefined ? [] : data.filter((d, i) => getEndTimestamp(d, i) === maxTimestamp)
     const dataMaxShortestItemIdx = minIndex(dataMax, (d, i) => this._getLineDuration(d, i))
     const lastItemIdx = data.findIndex(d => d === dataMax[dataMaxShortestItemIdx])
     const lastItem = data[lastItemIdx]
 
     // Small segments bleed
     const lineBleed = [1, 1] as [number, number]
-    if (config.showEmptySegments && config.lineCap && firstItem && lastItem) {
-      const firstItemStart = getNumber(firstItem, config.x, firstItemIdx)
-      const firstItemEnd = getNumber(firstItem, config.x, firstItemIdx) + this._getLineDuration(firstItem, firstItemIdx)
-      const lastItemStart = getNumber(lastItem, config.x, lastItemIdx)
-      const lastItemEnd = getNumber(lastItem, config.x, lastItemIdx) + this._getLineDuration(lastItem, lastItemIdx)
+    if (config.showEmptySegments && config.lineCap && firstItemIdx !== -1 && lastItemIdx !== -1) {
+      const firstItemStart = minTimestamp ?? NaN
+      const firstItemEnd = getEndTimestamp(firstItem, firstItemIdx)
+      const lastItemStart = getNumber(lastItem, config.x, lastItemIdx) ?? NaN
+      const lastItemEnd = maxTimestamp ?? NaN
       const fullTimeRange = lastItemEnd - firstItemStart
       const firstItemHeight = this._getLineWidth(firstItem, firstItemIdx, rowHeight)
       const lastItemHeight = this._getLineWidth(lastItem, lastItemIdx, rowHeight)
@@ -271,14 +275,14 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
       .attr('x', 0)
       .attr('width', l => l.iconSize)
       .attr('height', l => l.iconSize)
-      .attr('y', l => yStart + (yOrdinalScale(l.label) + 0.5) * rowHeight - l.iconSize / 2)
+      .attr('y', l => yStart + (yOrdinalScale(l.label) + 0.5) * rowHeight - (l.iconSize ?? 0) / 2)
       .style('color', l => l.iconColor)
       .style('opacity', 0)
 
     smartTransition(rowIconsEnter.merge(rowIcons), duration)
       .attr('href', l => l.iconHref)
       .attr('x', 0)
-      .attr('y', l => yStart + (yOrdinalScale(l.label) + 0.5) * rowHeight - l.iconSize / 2)
+      .attr('y', l => yStart + (yOrdinalScale(l.label) + 0.5) * rowHeight - (l.iconSize ?? 0) / 2)
       .attr('width', l => l.iconSize)
       .attr('height', l => l.iconSize)
       .style('color', l => l.iconColor)
@@ -388,16 +392,16 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
     const linesEnter = lines.enter().append('g')
       .attr('class', s.lineGroup)
       .style('opacity', 0)
-      .attr('transform', (d, i) => {
+      .attr('transform', d => {
         const configuredPos = isFunction(config.animationLineEnterPosition)
-          ? config.animationLineEnterPosition(d, i, lineDataPrepared)
+          ? config.animationLineEnterPosition(d, d._index, lineDataPrepared)
           : config.animationLineEnterPosition
         const [x, y] = [configuredPos?.[0] ?? d._xPx, configuredPos?.[1] ?? d._yPx]
         return `translate(${x}, ${y})`
       })
 
-    const getLineFill = (d: Datum & TimelineLineRenderState, i: number): string => {
-      const index = yOrdinalScale(this._getRecordKey(d, i))
+    const getLineFill = (d: Datum & TimelineLineRenderState): string | null => {
+      const index = yOrdinalScale(this._getRecordKey(d, d._index))
       const color = getColor(d, config.color, index, undefined, colorOptions)
       return getGradientFillValue(getGradient(d, config.gradient, index), color, this.element, {
         direction: GradientDirection.LeftToRight,
@@ -407,9 +411,9 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
 
     linesEnter.append('rect')
       .attr('class', s.line)
-      .attr(UNOVIS_PATTERN_INDEX_ATTR, (d, i) => yOrdinalScale(this._getRecordKey(d, i)))
-      .style('fill', (d, i) => getLineFill(d, i))
-      .style('mask', (d, i) => getFillPatternValue(getPattern(d, config.pattern, yOrdinalScale(this._getRecordKey(d, i)))))
+      .attr(UNOVIS_PATTERN_INDEX_ATTR, d => yOrdinalScale(this._getRecordKey(d, d._index)))
+      .style('fill', getLineFill)
+      .style('mask', d => getFillPatternValue(getPattern(d, config.pattern, yOrdinalScale(this._getRecordKey(d, d._index)))))
       .call(this._renderLines.bind(this))
 
     linesEnter.append('use').attr('class', s.lineStartIcon)
@@ -423,14 +427,14 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
     const lineRectElementsSelection = linesMerged.selectAll<SVGRectElement, Datum & TimelineLineRenderState>(`.${s.line}`)
       .data(d => [d])
     smartTransition(lineRectElementsSelection, duration)
-      .style('fill', (d, i) => getLineFill(d, i))
-      .style('mask', (d, i) => getFillPatternValue(getPattern(d, config.pattern, yOrdinalScale(this._getRecordKey(d, i)))))
-      .style('cursor', (d, i) => getString(d, config.lineCursor ?? config.cursor, i))
+      .style('fill', getLineFill)
+      .style('mask', d => getFillPatternValue(getPattern(d, config.pattern, yOrdinalScale(this._getRecordKey(d, d._index)))))
+      .style('cursor', d => getString(d, config.lineCursor ?? config.cursor, d._index))
       .call(this._renderLines.bind(this))
 
     linesMerged.selectAll<SVGUseElement, Datum & TimelineLineRenderState>(`.${s.lineStartIcon}`)
       .data(d => [d])
-      .attr('href', (d, i) => getString(d, config.lineStartIcon, i))
+      .attr('href', d => getString(d, config.lineStartIcon, d._index))
       .attr('x', (d) => {
         const iconSize = d._startIconSize
         const iconArrangement = d._startIconArrangement
@@ -446,7 +450,7 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
 
     linesMerged.selectAll<SVGUseElement, Datum & TimelineLineRenderState>(`.${s.lineEndIcon}`)
       .data(d => [d])
-      .attr('href', (d, i) => getString(d, config.lineEndIcon, i))
+      .attr('href', d => getString(d, config.lineEndIcon, d._index))
       .attr('x', (d) => {
         const lineLength = d._lengthCorrected
         const iconSize = d._endIconSize
@@ -464,9 +468,9 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
     const linesExit = lines.exit<Datum & TimelineLineRenderState>()
     smartTransition(linesExit, duration)
       .style('opacity', 0)
-      .attr('transform', (d, i) => {
+      .attr('transform', d => {
         const configuredPos = isFunction(config.animationLineExitPosition)
-          ? config.animationLineExitPosition(d, i, lineDataPrepared)
+          ? config.animationLineExitPosition(d, d._index, lineDataPrepared)
           : config.animationLineExitPosition
         const [x, y] = [configuredPos?.[0] ?? d._xPx, configuredPos?.[1] ?? d._yPx]
         return `translate(${x}, ${y})`
@@ -476,7 +480,7 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
     // Arrows
     const arrowsData = this._prepareArrowsData(data, yOrdinalScale, rowHeight)
     const arrows = this._arrowsGroup.selectAll<SVGPathElement, TimelineArrow & TimelineArrowRenderState>(`.${s.arrow}`)
-      .data(arrowsData ?? [], d => d.id)
+      .data(arrowsData, (d, i) => d.id ?? `${d.lineSourceId}-${d.lineTargetId}-${i}`)
 
     const arrowsEnter = arrows.enter().append('path')
       .attr('class', s.arrow)
@@ -520,7 +524,7 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
     // Clip path
     // Arrowheads can get cut off when they are too close to the edges, so we extend the clip path to account for them.
     // TODO: In rare scenarios this can have unwanted side effects, so we might need to create a dedicated clip path for arrows.
-    const maxArrowHeadWidth = max(arrowsData ?? [], a => a.arrowHeadWidth ?? TIMELINE_DEFAULT_ARROW_HEAD_WIDTH) ?? 0
+    const maxArrowHeadWidth = max(arrowsData, a => a.arrowHeadWidth ?? TIMELINE_DEFAULT_ARROW_HEAD_WIDTH) ?? 0
     const clipPathRect = this._clipPath.select('rect')
     smartTransition(clipPathRect, clipPathRect.attr('width') ? duration : 0)
       .attr('x', xStart - maxArrowHeadWidth / 2)
@@ -533,10 +537,9 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
     return Array.isArray(m) ? m : [m, m]
   }
 
-  private _getLineLength (d: Datum, i: number): number {
-    const { config, xScale } = this
-    const x = getNumber(d, config.x, i)
-    const length = getNumber(d, config.lineDuration ?? config.length, i) ?? 0
+  private _getLineLength (x: number, d: Datum, i: number): number {
+    const { xScale } = this
+    const length = this._getLineDuration(d, i)
 
     const lineLength = xScale(x + length) - xScale(x)
     return lineLength
@@ -557,13 +560,15 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
     const yRange = yScale.range()
     const yStart = Math.min(...yRange)
 
-    return data.map((d, i) => {
+    return data.flatMap((d, i) => {
+      const start = getNumber(d, config.x, i)
+      if (!isFiniteNumber(start)) return []
       const id = getString(d, config.id, i) ?? [
-        this._getRecordKey(d, i), getNumber(d, config.x, i),
+        this._getRecordKey(d, i), start,
       ].join('-')
 
       const lineWidth = this._getLineWidth(d, i, rowHeight)
-      const lineLength = this._getLineLength(d, i)
+      const lineLength = this._getLineLength(start, d, i)
 
       if (lineLength < 0) {
         console.warn('Unovis | Timeline: Line segments should not have negative lengths. Setting to 0.')
@@ -573,15 +578,16 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
         ? Math.max(config.lineCap ? lineWidth : 1, lineLength)
         : Math.max(0, lineLength)
 
-      const x = xScale(getNumber(d, config.x, i))
+      const x = xScale(start)
       const y = yStart + rowOrdinalScale(this._getRecordKey(d, i)) * rowHeight + (rowHeight - lineWidth) / 2
 
       const isLineTooShort = config.showEmptySegments && config.showEmptySegmentsCorrectPosition && config.lineCap && (lineLength < lineWidth)
       const xOffset = isLineTooShort ? -(lineLengthCorrected - lineLength) / 2 : 0
 
-      return {
+      return [{
         ...d,
         _id: id,
+        _index: i,
         _xPx: x,
         _yPx: y,
         _xOffsetPx: xOffset,
@@ -594,37 +600,41 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
         _endIconColor: getString(d, config.lineEndIconColor, i),
         _startIconArrangement: getValue(d, config.lineStartIconArrangement, i) ?? Arrangement.Outside,
         _endIconArrangement: getValue(d, config.lineEndIconArrangement, i) ?? Arrangement.Outside,
-      }
+      }]
     })
   }
 
   private _prepareArrowsData (data: Datum[], rowOrdinalScale: ScaleOrdinal<string, number>, rowHeight: number): (TimelineArrow & TimelineArrowRenderState)[] {
     const { config } = this
 
-    const arrowsData: (TimelineArrow & TimelineArrowRenderState)[] = config.arrows?.map(a => {
+    return config.arrows?.map(a => {
       const sourceLineIndex = data.findIndex((d, i) => getString(d, config.id, i) === a.lineSourceId)
       const targetLineIndex = data.findIndex((d, i) => getString(d, config.id, i) === a.lineTargetId)
       const sourceLine = data[sourceLineIndex]
       const targetLine = data[targetLineIndex]
 
-      if (!sourceLine || !targetLine) {
+      if (sourceLineIndex === -1 || targetLineIndex === -1) {
         console.warn('Unovis | Timeline: Arrow references a non-existent line. Skipping...', a)
         return undefined
       }
+
+      const sourceStart = getNumber(sourceLine, config.x, sourceLineIndex)
+      const targetStart = getNumber(targetLine, config.x, targetLineIndex)
+      if (!isFiniteNumber(sourceStart) || !isFiniteNumber(targetStart)) return undefined
 
       const sourceLineY = rowOrdinalScale(this._getRecordKey(sourceLine, sourceLineIndex)) * rowHeight + rowHeight / 2
       const targetLineY = rowOrdinalScale(this._getRecordKey(targetLine, targetLineIndex)) * rowHeight + rowHeight / 2
       const sourceLineWidth = this._getLineWidth(sourceLine, sourceLineIndex, rowHeight)
       const targetLineWidth = this._getLineWidth(targetLine, targetLineIndex, rowHeight)
 
-      const x1 = (a.xSource
+      const x1 = (a.xSource !== undefined
         ? this.xScale(a.xSource)
-        : this.xScale(getNumber(sourceLine, config.x, sourceLineIndex)) + this._getLineLength(sourceLine, sourceLineIndex)
+        : this.xScale(sourceStart) + this._getLineLength(sourceStart, sourceLine, sourceLineIndex)
       ) + (a.xSourceOffsetPx ?? 0)
-      const targetLineLength = this._getLineLength(targetLine, targetLineIndex)
+      const targetLineLength = this._getLineLength(targetStart, targetLine, targetLineIndex)
       const isTargetLineTooShort = config.showEmptySegments && config.lineCap && (targetLineLength < targetLineWidth)
-      const targetLineStart = this.xScale(getNumber(targetLine, config.x, targetLineIndex)) + (isTargetLineTooShort ? -targetLineWidth / 2 : 0)
-      const x2 = (a.xTarget ? this.xScale(a.xTarget) : targetLineStart) + (a.xTargetOffsetPx ?? 0)
+      const targetLineStart = this.xScale(targetStart) + (isTargetLineTooShort ? -targetLineWidth / 2 : 0)
+      const x2 = (a.xTarget !== undefined ? this.xScale(a.xTarget) : targetLineStart) + (a.xTargetOffsetPx ?? 0)
       const isX2OutsideTargetLineStart = (x2 < targetLineStart) || (x2 > targetLineStart)
 
       // Points array
@@ -659,8 +669,7 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
         ...a,
         _points: points,
       }
-    }).filter(Boolean)
-    return arrowsData
+    }).filter(isNotNil) ?? []
   }
 
 
@@ -754,10 +763,10 @@ export class Timeline<Datum> extends XYComponentCore<Datum, TimelineConfigInterf
   }
 
   // Override the default XYComponent getXDataExtent method to take into account line lengths
-  getXDataExtent (): number[] {
+  getXDataExtent (): (number | undefined)[] {
     const { config, datamodel } = this
     const min = getMin(datamodel.data, config.x)
-    const max = getMax(datamodel.data, (d, i) => getNumber(d, config.x, i) + (getNumber(d, config.lineDuration ?? config.length, i) ?? 0))
+    const max = getMax(datamodel.data, (d, i) => (getNumber(d, config.x, i) ?? NaN) + this._getLineDuration(d, i))
     return [min, max]
   }
 }

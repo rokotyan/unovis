@@ -45,6 +45,7 @@ export type TimelineArrowRenderState = {
 
 export type TimelineLineRenderState = {
   _id: string;
+  _index: number;
   /** The x position of the line start pixels. */
   _xPx: number;
   /** The y position of the line in pixels. */
@@ -60,8 +61,8 @@ export type TimelineLineRenderState = {
   _lengthCorrected: number;
   _startIconSize: number;
   _endIconSize: number;
-  _startIconColor: string;
-  _endIconColor: string;
+  _startIconColor: string | null | undefined;
+  _endIconColor: string | null | undefined;
   _startIconArrangement: `${Arrangement}`;
   _endIconArrangement: `${Arrangement}`;
 }

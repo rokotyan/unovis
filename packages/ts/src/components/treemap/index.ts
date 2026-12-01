@@ -73,7 +73,7 @@ export class Treemap<Datum> extends ComponentCore<Datum[], TreemapConfigInterfac
 
     // Compute the aggregation
     if (config.value) {
-      rootNode.sum(index => isNumber(index) && getNumber(data[index], config.value, index))
+      rootNode.sum(index => isNumber(index) ? getNumber(data[index], config.value, index) ?? 0 : 0)
     } else {
       rootNode.count()
     }
@@ -81,7 +81,7 @@ export class Treemap<Datum> extends ComponentCore<Datum[], TreemapConfigInterfac
     // Fix the hierarchy by removing the extra level of nesting
     rootNode.each(node => {
       if (!node.children && node.parent) {
-        node.parent.children = null
+        delete node.parent.children
       }
     })
 
@@ -100,8 +100,9 @@ export class Treemap<Datum> extends ComponentCore<Datum[], TreemapConfigInterfac
         isLeaf: isLeafNode,
       }
 
-      if (isLeafNode) {
-        treemapDatum.index = n.data[1][0]
+      const index = n.data[1]?.[0]
+      if (isLeafNode && index !== undefined) {
+        treemapDatum.index = index
         treemapDatum.datum = data[treemapDatum.index]
       }
 
@@ -114,7 +115,7 @@ export class Treemap<Datum> extends ComponentCore<Datum[], TreemapConfigInterfac
     // The `tileSort` function in the config accepts two `TreemapNode` arguments, but the corresponding data fields
     // will be populated at the next steps. This shouldn't cause any issues,
     // for our end users, but if it does, we can manage types more strictly.
-    if (config.tileSort || config.tileSort === null) hierarchyWithPopulatedData.sort(config.tileSort)
+    if (config.tileSort) hierarchyWithPopulatedData.sort(config.tileSort)
 
     const treemapLayout = treemap<TreemapDatum<Datum>>()
       .size([_width, _height])
@@ -123,8 +124,9 @@ export class Treemap<Datum> extends ComponentCore<Datum[], TreemapConfigInterfac
 
     if (config.tileFunction) treemapLayout.tile(config.tileFunction)
 
-    if (this.config.tilePaddingTop !== undefined) {
-      treemapLayout.paddingTop(d => d.parent ? config.tilePaddingTop : 0)
+    const { tilePaddingTop } = config
+    if (tilePaddingTop !== undefined) {
+      treemapLayout.paddingTop(d => d.parent ? tilePaddingTop : 0)
     }
 
     // Compute the treemap layout
@@ -132,7 +134,7 @@ export class Treemap<Datum> extends ComponentCore<Datum[], TreemapConfigInterfac
     const descendants = treemapData.descendants()
 
     // Set up the brightness increase scale based on depth
-    const maxDepth = max(descendants, d => d.depth)
+    const maxDepth = max(descendants, d => d.depth) ?? 1
 
     const brightnessIncrease = scaleLinear()
       .domain([1, maxDepth])
@@ -141,7 +143,7 @@ export class Treemap<Datum> extends ComponentCore<Datum[], TreemapConfigInterfac
     // Get all leaf node values and calculate their square roots
     // (since area is proportional to value)
     const leafValues = descendants.filter(d => !d.children).map(d => d.value)
-    const maxLeafValue = Math.sqrt(max(leafValues)) || 0
+    const maxLeafValue = Math.sqrt(max(leafValues) ?? 0) || 0
     // Divide the range into three equal intervals based on the square root of values
     // This accounts for the fact that area is proportional to value
     const fontSizeScale = scaleThreshold<number, number>()
@@ -161,7 +163,7 @@ export class Treemap<Datum> extends ComponentCore<Datum[], TreemapConfigInterfac
 
     // Set the fill color for the first level tiles
     firstLevelTiles.forEach((d, i) => {
-      d._fill = getColor(d, config.tileColor, i)
+      d._fill = getColor(d, config.tileColor, i) ?? undefined
     })
 
     // Set the fill color for the non-first level tiles
@@ -172,9 +174,9 @@ export class Treemap<Datum> extends ComponentCore<Datum[], TreemapConfigInterfac
         return
       }
 
-      const hslColor = hsl(getHexValue(d.parent?._fill, this.element))
+      const hslColor = hsl(getHexValue(d.parent?._fill ?? '', this.element) ?? '')
 
-      if (config.enableLightnessVariance && !d.children && d.parent) {
+      if (config.enableLightnessVariance && !d.children && d.parent?.children) {
         const siblings = d.parent.children
         const lightnessAdjustment = this._getTileLightness(d, siblings)
         hslColor.l = Math.min(1, hslColor.l + lightnessAdjustment)
@@ -275,7 +277,7 @@ export class Treemap<Datum> extends ComponentCore<Datum[], TreemapConfigInterfac
       })
       .style('font-size', (_, i, els) => `${select(els[i]).property('font-size-px')}px`)
       .style('fill', d => cssvar(
-        isColorDark(d._fill) ? s.variables.treemapLabelTextColorLight : s.variables.treemapLabelTextColor)
+        isColorDark(d._fill ?? '') ? s.variables.treemapLabelTextColorLight : s.variables.treemapLabelTextColor)
       )
 
     // Fit label (wrap or trim)
@@ -333,7 +335,7 @@ export class Treemap<Datum> extends ComponentCore<Datum[], TreemapConfigInterfac
     const [minValue, maxValue] = extent(siblings, d => d.value)
 
     // If there's no range or no value, return default lightness
-    if (minValue === maxValue || !node.value) return 0
+    if (minValue === undefined || maxValue === undefined || minValue === maxValue || !node.value) return 0
 
     // Calculate relative position in the range (0 to 1)
     // Larger values will be closer to 0 (darker)
@@ -356,7 +358,7 @@ export class Treemap<Datum> extends ComponentCore<Datum[], TreemapConfigInterfac
     return Math.max(d.x1 - d.x0, 0.5)
   }
 
-  private _getTileFill (d: TreemapNode<Datum>, i: number): string {
+  private _getTileFill (d: TreemapNode<Datum>, i: number): string | null {
     return getGradientFillValue(getGradient(d, this.config.tileGradient, i), d._fill, this.element, {
       direction: GradientDirection.TopToBottom,
       stops: GRADIENT_TREEMAP_DEFAULT_STOPS,

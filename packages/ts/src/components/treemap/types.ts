@@ -21,7 +21,7 @@ export type TreemapDatum<Datum> = {
 export interface TreemapNode<Datum> extends HierarchyRectangularNode<TreemapDatum<Datum>> {
   readonly value: number;
 
-  topLevelParent: TreemapNode<Datum>; // Reference to the top-level parent node (depth === 1). Convenient for external color routines.
+  topLevelParent: TreemapNode<Datum> | undefined; // Reference to the top-level parent node (depth === 1). Convenient for external color routines.
 
   _id: string;
   _fill?: string;
